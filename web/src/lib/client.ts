@@ -7,7 +7,7 @@ export interface PcState {
   system?: Maybe<{ cpuPercent?: Maybe<number>; cpuTemp?: Maybe<number>; gpuPercent?: Maybe<number>; gpuTemp?: Maybe<number>; ramUsedGb?: Maybe<number>; ramTotalGb?: Maybe<number> }>;
   volumes?: Maybe<{ id: string; name: string; level: number }[]>;
   mic?: Maybe<{ on: boolean }>;
-  weather?: Maybe<{ temp: number; text: string; nightTemp?: Maybe<number> }>;
+  weather?: Maybe<{ temp?: Maybe<number>; text: string; nightTemp?: Maybe<number>; icon?: Maybe<string>; city?: Maybe<string>; auto?: boolean }>;
 
   // Not in the protocol yet, only the demo fills these.
   fps?: number;
@@ -24,9 +24,19 @@ export interface Snapshot {
   clockOffset: number;
 }
 
+export interface City {
+  name: string;
+  /** Tells apart places with the same name. */
+  region?: Maybe<string>;
+  lat: number;
+  lon: number;
+}
+
 export interface Result {
   ok: boolean;
   message: string;
+  /** Only in the answer to searchCity. */
+  cities?: City[];
 }
 
 /** The only door between the interface and the PC. */
@@ -34,6 +44,9 @@ export interface PanelClient {
   /** Calls the listener at once and on every change. Returns a function that closes the connection. */
   connect(listener: (snapshot: Snapshot) => void): () => void;
   run(action: string): Promise<Result>;
+  searchCity(query: string): Promise<Result>;
+  /** Null means: follow the location of the PC. */
+  setCity(city: City | null): Promise<Result>;
   pair(code: string): Promise<Result>;
   /** Missing until the PC app supports it. */
   setVolume?(id: string, level: number): void;

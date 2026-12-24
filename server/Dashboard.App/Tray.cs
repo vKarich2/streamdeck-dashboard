@@ -23,6 +23,8 @@ internal sealed class Tray : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Открыть настройки", null,
             (_, _) => Process.Start("notepad.exe", $"\"{Settings.PathIn(folder)}\""));
+        menu.Items.Add("Доступ к местоположению", null,
+            (_, _) => Process.Start(new ProcessStartInfo("ms-settings:privacy-location") { UseShellExecute = true }));
         menu.Items.Add(autostart);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Выход", null, (_, _) => ExitThread());

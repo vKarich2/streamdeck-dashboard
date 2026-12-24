@@ -83,6 +83,23 @@ Content-Type: application/json
 ### Действия из настроек по умолчанию
 `media.playPause`, `media.next`, `media.previous`, `volume.up`, `volume.down`, `volume.mute`, `screen.screenshot`, `pc.lock`.
 
+### Город для погоды
+Поиск, `query` до 100 символов, не больше 6 результатов:
+
+```json
+{"type":"searchCity","id":"43","query":"Казань"}
+{"type":"result","id":"43","ok":true,"cities":[{"name":"Казань","region":"Татарстан, Россия","lat":55.78874,"lon":49.12214}]}
+```
+
+Выбор: вернуть один из найденных городов целиком. `null` возвращает автоматическое определение. Программа запоминает выбор и сразу присылает новую тему `weather`.
+
+```json
+{"type":"setCity","id":"44","city":{"name":"Казань","region":"Татарстан, Россия","lat":55.78874,"lon":49.12214}}
+{"type":"setCity","id":"45","city":null}
+```
+
+Ошибка в обоих случаях обычная: `ok: false` и `error.code` = `failed`.
+
 ## Состояние
 После `welcome` сервер шлёт только изменившиеся темы. Тема приходит целиком и заменяет прежнее значение, `null` значит «данных нет».
 
@@ -97,9 +114,15 @@ Content-Type: application/json
 | `system` | `{cpuPercent, cpuTemp, gpuPercent, gpuTemp, ramUsedGb, ramTotalGb}` | позже |
 | `volumes` | `[{id, name, level}]`, `level` 0–100 | позже |
 | `mic` | `{on}` | позже |
-| `weather` | `{temp, text, nightTemp}`, градусы Цельсия | позже |
+| `weather` | `{temp, text, nightTemp, icon, city, auto}`, градусы Цельсия | есть |
 
 Позиция трека сейчас, если `playing`: `positionSec + (nowMs − positionAtMs) / 1000`, где `nowMs` это текущее время по часам ПК. На паузе просто `positionSec`. `positionSec`, `durationSec` и `positionAtMs` бывают `null`: не каждый плеер их сообщает.
+
+Погода:
+- `temp: null` значит, что прогноза нет. `text` тогда говорит почему: «Выбери город» или «Прогноз недоступен».
+- `nightTemp`: минимум текущей ночи, а днём ближайшей (с 21:00 до 6:59).
+- `icon`: `sun`, `moon`, `cloud-sun`, `cloud-moon`, `cloud`, `fog`, `rain`, `snow`, `storm`. Незнакомую показывать как `cloud`.
+- `city`: название или `null`, если его не удалось узнать. `auto: true`: место определяет компьютер, `false`: город выбран вручную.
 
 Темы «позже» уже можно рисовать: формат закреплён, до появления данных темы просто нет в `state`.
 
