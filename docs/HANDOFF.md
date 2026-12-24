@@ -33,7 +33,7 @@ _Обновлено: 2026-12-24 20:23 UTC · в `main` · pull request: [№2](h
 - **Важно знать:** стили только в общем `src/app.css`: стили внутри компонентов Svelte превращает в `:where()`, и Safari 12 их отбрасывает. `ResizeObserver` там тоже нет.
 
 ## Громкость и музыка
-_Обновлено: 2026-12-24 20:29 UTC · ветка `claude/project-thread-tlo9py` · pull request: PRLINK_
+_Обновлено: 2026-12-24 20:29 UTC · ветка `claude/project-thread-tlo9py` · pull request: [№25](https://github.com/vKarich2/streamdeck-dashboard/pull/25)_
 
 - **Сделано:** общая громкость ([SystemVolume.cs](../server/Dashboard.App/SystemVolume.cs), [Volume.svelte](../web/src/lib/Volume.svelte)), полоса хода трека, трек и управление iPhone по Bluetooth ([Phone.cs](../server/Dashboard.App/Phone.cs), разбор данных в [AppleMedia.cs](../server/Dashboard.Core/AppleMedia.cs)).
 - **Проверено:** тесты программы и панели; ползунок и выключение звука в Chromium с тестовым сервером, касанием и мышью.
