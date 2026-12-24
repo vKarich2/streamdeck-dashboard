@@ -28,14 +28,17 @@ internal static class Program
             // Task.Run keeps continuations off the UI thread, so waiting here cannot deadlock.
             Task.Run(() => app.StartAsync()).GetAwaiter().GetResult();
             using var stop = new CancellationTokenSource();
-            var media = Task.Run(() => MediaWatcher.RunAsync(app.Services.GetRequiredService<PanelHub>(), stop.Token));
+            var hub = app.Services.GetRequiredService<PanelHub>();
+            var watching = Task.WhenAll(
+                Task.Run(() => MediaWatcher.RunAsync(hub, stop.Token)),
+                Task.Run(() => SystemWatcher.RunAsync(hub, stop.Token)));
 
             using (var tray = new Tray(settings, pairing, folder)) Application.Run(tray);
 
             stop.Cancel();
             Task.Run(async () =>
             {
-                await media;
+                await watching;
                 await app.DisposeAsync();
             }).GetAwaiter().GetResult();
         }
