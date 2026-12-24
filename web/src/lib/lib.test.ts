@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { chartPath, plot } from './chart';
 import { degrees, minutesSeconds, readStat, trackPosition } from './format';
+import { latestOnly, levelAt } from './volume';
 import { newTimer, pause, secondsLeft, start } from './timer';
 
 test('timer counts by the clock, survives sleep and stops at zero', () => {
@@ -36,4 +37,28 @@ test('formats', () => {
   expect(degrees(-3.4)).toBe('−3°');
   expect(degrees(-0.4)).toBe('0°');
   expect(minutesSeconds(134)).toBe('2:14');
+});
+
+test('volume follows the finger and stops at the ends', () => {
+  expect(levelAt(50, 0, 100)).toBe(50);
+  expect([levelAt(5, 0, 100), levelAt(-40, 0, 100)]).toEqual([0, 0]);
+  expect([levelAt(95, 0, 100), levelAt(900, 0, 100)]).toEqual([100, 100]);
+});
+
+test('while the PC is busy only the newest volume waits', async () => {
+  const sent: number[] = [];
+  let answer = () => {};
+  const push = latestOnly((level: number) => {
+    sent.push(level);
+    return new Promise<void>((resolve) => (answer = resolve));
+  });
+  [1, 2, 3].forEach(push);
+  expect(sent).toEqual([1]);
+  answer();
+  await Promise.resolve();
+  expect(sent).toEqual([1, 3]);
+  answer();
+  await Promise.resolve();
+  push(4);
+  expect(sent).toEqual([1, 3, 4]);
 });

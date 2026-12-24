@@ -11,6 +11,7 @@
   import Pairing from './lib/Pairing.svelte';
   import Player from './lib/Player.svelte';
   import { createSocketClient } from './lib/socket';
+  import { latestOnly } from './lib/volume';
   import { newTimer, pause, secondsLeft, start } from './lib/timer';
 
   const client = /[?&]demo\b/.test(location.search) ? createDemoClient() : createSocketClient();
@@ -86,6 +87,11 @@
     const result: Result = await client.run(action);
     show(result.message, result.ok);
   }
+
+  const setLevel = latestOnly(async (level: number) => {
+    const result = await client.setMasterVolume(level);
+    if (!result.ok) show(result.message, false);
+  });
 
   function press(slot: Pick<Slot, 'action' | 'timer'> & { title: string }) {
     if (slot.timer) {
@@ -252,7 +258,7 @@
     {/if}
   </main>
 
-  <Player media={pc.media} pcNow={now.getTime() + link.clockOffset} {can} {run} />
+  <Player media={pc.media} volume={pc.volume} {setLevel} pcNow={now.getTime() + link.clockOffset} {can} {run} />
 
   <section class="box computer bg-yellow">
     <h2 class="small-title">Компьютер</h2>

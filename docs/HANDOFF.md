@@ -32,6 +32,15 @@ _Обновлено: 2026-12-24 20:23 UTC · в `main` · pull request: [№2](h
 - **Следующий шаг:** открыть панель на iPad по списку из [#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6), когда Влад будет дома.
 - **Важно знать:** стили только в общем `src/app.css`: стили внутри компонентов Svelte превращает в `:where()`, и Safari 12 их отбрасывает. `ResizeObserver` там тоже нет.
 
+## Громкость и музыка
+_Обновлено: 2026-12-24 20:29 UTC · ветка `claude/project-thread-tlo9py` · pull request: PRLINK_
+
+- **Сделано:** общая громкость ([SystemVolume.cs](../server/Dashboard.App/SystemVolume.cs), [Volume.svelte](../web/src/lib/Volume.svelte)), полоса хода трека, трек и управление iPhone по Bluetooth ([Phone.cs](../server/Dashboard.App/Phone.cs), разбор данных в [AppleMedia.cs](../server/Dashboard.Core/AppleMedia.cs)).
+- **Проверено:** тесты программы и панели; ползунок и выключение звука в Chromium с тестовым сервером, касанием и мышью.
+- **Не закончено:** настоящая громкость Windows, плеер и iPhone не проверены ([#23](https://github.com/vKarich2/streamdeck-dashboard/issues/23), [#24](https://github.com/vKarich2/streamdeck-dashboard/issues/24)).
+- **Следующий шаг:** подключить iPhone к ноутбуку по шагам из [server/README.md](../server/README.md) и включить музыку.
+- **Важно знать:** у Влада iPhone 18 Pro без Spotify Premium. Источник трека выбирает `MediaState.Pick`: что играет, то и показано, компьютер важнее. Кнопки `media.*` идут на телефон, только пока показан его трек.
+
 ## Дизайн
 _Обновлено: 2026-12-24 20:23 UTC · ветка `claude/design-sitemap` · pull request: нет_
 

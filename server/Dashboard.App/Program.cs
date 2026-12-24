@@ -22,13 +22,17 @@ internal static class Program
             var folder = Settings.DefaultFolder;
             var settings = Settings.Load(folder);
             var pairing = new Pairing(folder);
-            var app = DashboardServer.Build(settings, pairing, new WindowsActionRunner(),
+            var phone = new Phone();
+            var app = DashboardServer.Build(settings, pairing, new WindowsActionRunner(phone),
                 Path.Combine(AppContext.BaseDirectory, "wwwroot"));
 
             // Task.Run keeps continuations off the UI thread, so waiting here cannot deadlock.
             Task.Run(() => app.StartAsync()).GetAwaiter().GetResult();
             using var stop = new CancellationTokenSource();
-            var media = Task.Run(() => MediaWatcher.RunAsync(app.Services.GetRequiredService<PanelHub>(), stop.Token));
+            var hub = app.Services.GetRequiredService<PanelHub>();
+            var media = Task.Run(() => MediaWatcher.RunAsync(hub, phone, stop.Token));
+            var following = Task.Run(() => phone.RunAsync(stop.Token));
+            var volume = Task.Run(() => VolumeWatcher.RunAsync(hub, stop.Token));
 
             using (var tray = new Tray(settings, pairing, folder)) Application.Run(tray);
 
@@ -36,6 +40,8 @@ internal static class Program
             Task.Run(async () =>
             {
                 await media;
+                await following;
+                await volume;
                 await app.DisposeAsync();
             }).GetAwaiter().GetResult();
         }

@@ -1,16 +1,19 @@
-// Development server for any OS: real protocol, fake track, actions are only logged.
+// Development server for any OS: real protocol, fake track and volume, actions are only logged.
 using Microsoft.Extensions.Hosting;
 using Dashboard.Core;
 
 var folder = Path.Combine(Path.GetTempPath(), "dashboard-dev");
 var pairing = new Pairing(folder);
 var settings = Settings.Load(folder);
-await using var app = DashboardServer.Build(settings, pairing, new LoggingRunner(),
+var runner = new FakeRunner();
+await using var app = DashboardServer.Build(settings, pairing, runner,
     panelFolder: Path.Combine(Directory.GetCurrentDirectory(), "web", "dist"));
 
 var hub = (PanelHub)app.Services.GetService(typeof(PanelHub))!;
 hub.SetState("media", new MediaState("Тестовый трек", "Исполнитель", true, 0, 228,
     DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+runner.VolumeChanged = volume => hub.SetState("volume", volume);
+runner.SetVolume(40);
 
 await app.StartAsync();
 Console.WriteLine($"http://localhost:{settings.Port}  настройки: {folder}");
@@ -21,7 +24,20 @@ _ = Task.Run(() =>
 });
 await app.WaitForShutdownAsync();
 
-sealed class LoggingRunner : IActionRunner
+sealed class FakeRunner : IActionRunner
 {
-    public void Run(PanelAction action) => Console.WriteLine($"Действие: {action}");
+    private VolumeState _volume = new(0, false);
+    public Action<VolumeState> VolumeChanged = _ => { };
+
+    public void Run(PanelAction action)
+    {
+        Console.WriteLine($"Действие: {action}");
+        if (action is KeysAction { Keys: "VolumeMute" }) VolumeChanged(_volume = _volume with { Muted = !_volume.Muted });
+    }
+
+    public void SetVolume(int level)
+    {
+        Console.WriteLine($"Громкость: {level}");
+        VolumeChanged(_volume = new(level, _volume.Muted && level == 0));
+    }
 }

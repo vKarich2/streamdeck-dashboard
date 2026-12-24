@@ -74,6 +74,15 @@ test('matches results to actions and reports errors', async () => {
   expect(await second).toEqual({ ok: false, message: 'Нет такого действия' });
 });
 
+test('sends the volume of the whole PC', async () => {
+  const client = online();
+  const done = client.setMasterVolume(40);
+  const [, sent] = last().sent;
+  expect(sent).toMatchObject({ type: 'volume', target: 'master', level: 40 });
+  last().receive({ type: 'result', id: sent.id, ok: true });
+  expect((await done).ok).toBe(true);
+});
+
 test('a lost connection fails waiting actions, clears data and reconnects', async () => {
   const client = online();
   const action = client.run('pc.lock');

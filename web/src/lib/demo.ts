@@ -5,6 +5,7 @@ const names: Record<string, string> = {
   'media.playPause': 'пауза или продолжить',
   'media.previous': 'предыдущий трек',
   'media.next': 'следующий трек',
+  'volume.mute': 'выключить или включить звук',
   'mic.toggle': 'микрофон',
   'screen.screenshot': 'снимок экрана',
   'pc.lock': 'блокировка'
@@ -18,7 +19,8 @@ export function createDemoClient(): PanelClient {
     actions: Object.keys(names),
     clockOffset: 0,
     state: {
-      media: { title: 'Название трека', artist: 'Исполнитель', playing: true, positionSec: 134, durationSec: 228, positionAtMs: Date.now() },
+      media: { title: 'Название трека', artist: 'Исполнитель', playing: true, positionSec: 134, durationSec: 228, positionAtMs: Date.now(), source: 'pc' },
+      volume: { level: 64, muted: false },
       system: { cpuPercent: 48, cpuTemp: 61, gpuPercent: 32, gpuTemp: 54, ramUsedGb: 11.2, ramTotalGb: 32 },
       volumes: [
         { id: '1', name: 'Программа 1', level: 72 },
@@ -59,8 +61,9 @@ export function createDemoClient(): PanelClient {
       return () => (listener = () => {});
     },
     async run(action) {
-      const { media, mic } = snapshot.state;
+      const { media, mic, volume } = snapshot.state;
       if (action === 'mic.toggle') update({ mic: { on: !mic?.on } });
+      if (action === 'volume.mute' && volume) update({ volume: { ...volume, muted: !volume.muted } });
       if (action === 'media.playPause' && media) {
         const positionSec = trackPosition(media, Date.now());
         update({ media: { ...media, playing: !media.playing, positionSec, positionAtMs: Date.now() } });
@@ -68,6 +71,10 @@ export function createDemoClient(): PanelClient {
       return { ok: true, message: `Демо: ${names[action] ?? action}` };
     },
     async pair() {
+      return { ok: true, message: 'Демо' };
+    },
+    async setMasterVolume(level) {
+      update({ volume: { level, muted: false } });
       return { ok: true, message: 'Демо' };
     },
     setVolume(id, level) {

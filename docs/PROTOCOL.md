@@ -41,7 +41,7 @@ Content-Type: application/json
   "v": 1,
   "nowMs": 1798142712353,
   "actions": [{"id": "media.playPause", "title": "Играть / пауза"}],
-  "state": {"media": {"title": "…", "artist": "…", "playing": true, "positionSec": 72.5, "durationSec": 228, "positionAtMs": 1798142700000}}
+  "state": {"media": {"title": "…", "artist": "…", "playing": true, "positionSec": 72.5, "durationSec": 228, "positionAtMs": 1798142700000, "source": "pc"}, "volume": {"level": 40, "muted": false}}
 }
 ```
 
@@ -76,9 +76,17 @@ Content-Type: application/json
 | `error.code` | Что значит |
 | --- | --- |
 | `unknown_action` | Такого действия нет в настройках |
+| `unknown_target` | Такого регулятора громкости нет |
 | `failed` | Действие есть, но не выполнилось. `message` можно показать |
 
 `ok: true` значит, что Windows приняла команду. Например, медиаклавиша отправлена, но плеер мог быть закрыт.
+
+### Общая громкость
+```json
+{"type":"volume","id":"43","target":"master","level":40}
+```
+
+`level`: целое от 0 до 100, другое значение закрывает соединение с кодом 4400. Уровень выше 0 заодно включает звук, как в Windows. Ответ `result`, новое значение придёт темой `volume`. Пока нет ответа, панель не шлёт следующую команду, а запоминает последнее положение пальца. Включить и выключить звук: действие `volume.mute`.
 
 ### Действия из настроек по умолчанию
 `media.playPause`, `media.next`, `media.previous`, `volume.up`, `volume.down`, `volume.mute`, `screen.screenshot`, `pc.lock`.
@@ -92,7 +100,8 @@ Content-Type: application/json
 
 | Тема | Значение | В сервере |
 | --- | --- | --- |
-| `media` | `{title, artist, playing, positionSec, durationSec, positionAtMs}` | есть |
+| `media` | `{title, artist, playing, positionSec, durationSec, positionAtMs, source}` | есть |
+| `volume` | `{level, muted}`: общая громкость ПК, `level` 0–100. `null`: нет устройства вывода звука | есть |
 | `activeApp` | `{name}` | позже |
 | `system` | `{cpuPercent, cpuTemp, gpuPercent, gpuTemp, ramUsedGb, ramTotalGb}` | позже |
 | `volumes` | `[{id, name, level}]`, `level` 0–100 | позже |
@@ -101,11 +110,13 @@ Content-Type: application/json
 
 Позиция трека сейчас, если `playing`: `positionSec + (nowMs − positionAtMs) / 1000`, где `nowMs` это текущее время по часам ПК. На паузе просто `positionSec`. `positionSec`, `durationSec` и `positionAtMs` бывают `null`: не каждый плеер их сообщает.
 
+`source`: `pc` или `phone` (iPhone по Bluetooth). Показывается то, что играет, компьютер важнее. Если на паузе оба, остаётся показанный последним. Действия `media.*` управляют показанным источником.
+
 Темы «позже» уже можно рисовать: формат закреплён, до появления данных темы просто нет в `state`.
 
 ### Запланированные команды
-Сервер их ещё не принимает и закроет соединение с кодом 4400, поэтому пока не отправлять.
-- Громкость программы: `{"type":"volume","id":"43","target":"<id из volumes>","level":40}`, ответ `result`.
+Сервер их ещё не выполняет, поэтому пока не отправлять.
+- Громкость программы: та же команда `volume`, где `target` это `id` из `volumes`. Сейчас ответ на неё `unknown_target`.
 - Микрофон: обычное действие `mic.toggle`, появится в `actions`.
 
 ## Разработка панели

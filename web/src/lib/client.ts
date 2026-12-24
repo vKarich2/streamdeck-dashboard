@@ -2,7 +2,8 @@
 type Maybe<T> = T | null | undefined;
 
 export interface PcState {
-  media?: Maybe<{ title?: Maybe<string>; artist?: Maybe<string>; playing?: boolean; positionSec?: Maybe<number>; durationSec?: Maybe<number>; positionAtMs?: Maybe<number> }>;
+  media?: Maybe<{ title?: Maybe<string>; artist?: Maybe<string>; playing?: boolean; positionSec?: Maybe<number>; durationSec?: Maybe<number>; positionAtMs?: Maybe<number>; source?: string }>;
+  volume?: Maybe<{ level: number; muted: boolean }>;
   activeApp?: Maybe<{ name: string }>;
   system?: Maybe<{ cpuPercent?: Maybe<number>; cpuTemp?: Maybe<number>; gpuPercent?: Maybe<number>; gpuTemp?: Maybe<number>; ramUsedGb?: Maybe<number>; ramTotalGb?: Maybe<number> }>;
   volumes?: Maybe<{ id: string; name: string; level: number }[]>;
@@ -35,6 +36,8 @@ export interface PanelClient {
   connect(listener: (snapshot: Snapshot) => void): () => void;
   run(action: string): Promise<Result>;
   pair(code: string): Promise<Result>;
-  /** Missing until the PC app supports it. */
+  /** Volume of the whole PC, 0–100. */
+  setMasterVolume(level: number): Promise<Result>;
+  /** Volume of one program. Missing until the PC app supports it. */
   setVolume?(id: string, level: number): void;
 }

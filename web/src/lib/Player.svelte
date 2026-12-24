@@ -2,27 +2,31 @@
   import type { PcState } from './client';
   import { minutesSeconds, trackPosition } from './format';
   import Icon from './Icon.svelte';
+  import Volume from './Volume.svelte';
 
   interface Props {
     media: PcState['media'];
+    volume: PcState['volume'];
+    setLevel: (level: number) => void;
     /** Current time by the PC clock, ms. */
     pcNow: number;
     can: (action: string) => boolean;
     run: (action: string) => void;
   }
-  let { media, pcNow, can, run }: Props = $props();
+  let { media, volume, setLevel, pcNow, can, run }: Props = $props();
 
+  const position = $derived(media ? trackPosition(media, pcNow) : null);
+  const played = $derived(position !== null && media?.durationSec ? (position / media.durationSec) * 100 : 0);
   const note = $derived.by(() => {
-    if (!media) return 'Включи музыку на ПК';
-    const position = trackPosition(media, pcNow);
+    if (!media) return 'Включи музыку';
     const time = position === null ? '' : media.durationSec == null ? minutesSeconds(position) : `${minutesSeconds(position)} из ${minutesSeconds(media.durationSec)}`;
     return [media.artist, time].filter(Boolean).join(', ');
   });
 </script>
 
 <section class="box player">
-  <h2 class="small-title">Сейчас играет</h2>
-  <svg class="cover" aria-hidden="true" width="180" height="84" viewBox="0 0 180 84">
+  <h2 class="small-title">{media?.source === 'phone' ? 'Играет на телефоне' : 'Сейчас играет'}</h2>
+  <svg class="cover" aria-hidden="true" width="180" height="42" viewBox="0 7 180 42">
     <path d="M118 10h16a6 6 0 010 9h-24a5 5 0 018-9z" fill="#fff" />
     <circle cx="150" cy="24" r="13" fill="#F9DB1F" />
     <g stroke="#050E18" stroke-width="2.5" stroke-linejoin="round">
@@ -39,6 +43,7 @@
     <div class="cut track-note">
       {note}
     </div>
+    <div class="progress" aria-hidden="true"><span style:width="{played}%"></span></div>
   </div>
   <div class="player-buttons">
     <button class="flat" type="button" aria-label="Предыдущий трек" disabled={!can('media.previous')} onclick={() => run('media.previous')}>
@@ -51,4 +56,5 @@
       <span class="press ink-box"><Icon name="skip-forward" /></span>
     </button>
   </div>
+  <Volume {volume} canMute={can('volume.mute')} mute={() => run('volume.mute')} {setLevel} />
 </section>

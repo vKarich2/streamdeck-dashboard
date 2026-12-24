@@ -81,6 +81,23 @@ export function createSocketClient(): PanelClient {
     current.onclose = (event) => drop(current, event.code);
   }
 
+  /** Sends a command and waits for the result with the same id. */
+  function request(message: object): Promise<Result> {
+    if (!socket || snapshot.status !== 'online') return Promise.resolve(OFFLINE);
+    const id = String(++nextId);
+    socket.send(JSON.stringify({ id, ...message }));
+    return new Promise((resolve) => {
+      const timeout = window.setTimeout(() => {
+        waiting.delete(id);
+        resolve({ ok: false, message: 'Компьютер не ответил' });
+      }, RESULT_MS);
+      waiting.set(id, (result) => {
+        window.clearTimeout(timeout);
+        resolve(result);
+      });
+    });
+  }
+
   return {
     connect(next) {
       listener = next;
@@ -94,21 +111,8 @@ export function createSocketClient(): PanelClient {
         current?.close();
       };
     },
-    run(action) {
-      if (!socket || snapshot.status !== 'online') return Promise.resolve(OFFLINE);
-      const id = String(++nextId);
-      socket.send(JSON.stringify({ type: 'action', id, action }));
-      return new Promise((resolve) => {
-        const timeout = window.setTimeout(() => {
-          waiting.delete(id);
-          resolve({ ok: false, message: 'Компьютер не ответил' });
-        }, RESULT_MS);
-        waiting.set(id, (result) => {
-          window.clearTimeout(timeout);
-          resolve(result);
-        });
-      });
-    },
+    run: (action) => request({ type: 'action', action }),
+    setMasterVolume: (level) => request({ type: 'volume', target: 'master', level }),
     async pair(code) {
       try {
         const response = await fetch('/api/pair', {
