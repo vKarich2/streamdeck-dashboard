@@ -28,6 +28,13 @@ jobs:
       - name: Test
         run: dotnet test server/Dashboard.slnx --logger "console;verbosity=detailed"
 
+      # Real weather services. A failure is a warning: they may be down, and that is not this change's fault.
+      - name: Check live weather services
+        continue-on-error: true
+        env:
+          DASHBOARD_LIVE: 1
+        run: dotnet test server/Dashboard.Tests --no-build --filter Live_services
+
       - name: Publish
         run: dotnet publish server/Dashboard.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 

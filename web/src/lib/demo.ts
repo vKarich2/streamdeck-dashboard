@@ -35,7 +35,7 @@ export function createDemoClient(): PanelClient {
         { id: '4', name: 'Программа 4', level: 30 }
       ],
       mic: { on: true },
-      weather: { temp: -3, text: 'Снег', nightTemp: -7 },
+      weather: { temp: -3, text: 'Снег', nightTemp: -7, icon: 'snow', city: 'Мой город', auto: true },
       fps: 144,
       history: {
         cpuPercent: smooth([22, 31, 47, 39, 45, 36, 49, 61, 52, 57, 74, 63, 48]),
@@ -74,6 +74,14 @@ export function createDemoClient(): PanelClient {
         update({ media: { ...media, playing: !media.playing, positionSec, positionAtMs: Date.now() } });
       }
       return { ok: true, message: `Демо: ${names[action] ?? action}` };
+    },
+    async searchCity(query) {
+      return { ok: true, message: 'Демо', cities: [1, 2].map((n) => ({ name: query, region: `Область ${n}`, lat: n, lon: n })) };
+    },
+    async setCity(city) {
+      const { weather } = snapshot.state;
+      if (weather) update({ weather: { ...weather, city: city ? city.name : 'Мой город', auto: !city } });
+      return { ok: true, message: 'Демо' };
     },
     async pair() {
       return { ok: true, message: 'Демо' };

@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 
 namespace Dashboard.Core;
 
@@ -25,17 +24,7 @@ public sealed class Pairing
     {
         _time = time ?? TimeProvider.System;
         _path = Path.Combine(folder, "devices.json");
-        try
-        {
-            _hashes = File.Exists(_path)
-                ? JsonSerializer.Deserialize<HashSet<string>>(File.ReadAllText(_path)) ?? []
-                : [];
-        }
-        catch (JsonException e)
-        {
-            throw new SettingsException(
-                $"Файл привязанных планшетов повреждён: {_path}\nУдали его и привяжи планшет заново.", e);
-        }
+        _hashes = DataFile.Read<HashSet<string>>(_path, "Удали его и привяжи планшет заново.") ?? [];
     }
 
     /// <summary>Creates a new code; the previous one stops working.</summary>
@@ -63,7 +52,7 @@ public sealed class Pairing
             }
             var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             var hash = Hash(token);
-            Save([.. _hashes, hash]);
+            DataFile.Write(_path, _hashes.Append(hash));
             _hashes.Add(hash);
             _code = null;
             return token;
@@ -79,19 +68,11 @@ public sealed class Pairing
     {
         lock (_gate)
         {
-            Save([]);
+            DataFile.Write(_path, Array.Empty<string>());
             _hashes.Clear();
             _code = null;
         }
         Revoked?.Invoke();
-    }
-
-    private void Save(HashSet<string> hashes)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        var temp = _path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(hashes));
-        File.Move(temp, _path, overwrite: true);
     }
 
     private static string Hash(string token) =>

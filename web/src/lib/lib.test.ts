@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { chartPath, plot } from './chart';
-import { degrees, minutesSeconds, readStat, trackPosition } from './format';
+import { degrees, minutesSeconds, readStat, readWeather, trackPosition } from './format';
 import { newTimer, pause, secondsLeft, start } from './timer';
 
 test('timer counts by the clock, survives sleep and stops at zero', () => {
@@ -51,4 +51,12 @@ test('formats', () => {
   expect(degrees(-3.4)).toBe('−3°');
   expect(degrees(-0.4)).toBe('0°');
   expect(minutesSeconds(134)).toBe('2:14');
+});
+
+test('weather shows a dash and the reason when there is no temperature', () => {
+  expect(readWeather(undefined)).toEqual({ icon: null, temp: '–', text: 'Нет данных', city: 'Город не определён' });
+  expect(readWeather({ temp: null, text: 'Выбери город', auto: true })).toMatchObject({ icon: null, temp: '–', text: 'Выбери город' });
+  expect(readWeather({ temp: -3.4, text: 'Снег', nightTemp: -7, icon: 'snow', city: 'Казань', auto: false })).toEqual({
+    icon: 'snowflake', temp: '−3°', text: 'Снег, ночью −7°', city: 'Казань'
+  });
 });

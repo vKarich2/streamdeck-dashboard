@@ -26,12 +26,15 @@ public sealed class ServerTests : IAsyncLifetime
     private readonly FakeRunner _runner = new();
     private readonly HttpClient _http = new();
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromSeconds(30));
+    private readonly FakeWeb _web = new();
     private Pairing _pairing = null!;
+    private WeatherService _weather = null!;
     private WebApplication _app = null!;
 
     public async Task InitializeAsync()
     {
         _pairing = new Pairing(_folder.Path);
+        _weather = new WeatherService(_folder.Path, _web.Api, new FakeLocator());
         File.WriteAllText(Path.Combine(_folder.Path, "index.html"), "<h1>panel</h1>");
         _app = Build(_folder.Path);
         await _app.StartAsync();
@@ -49,7 +52,7 @@ public sealed class ServerTests : IAsyncLifetime
                 ["broken"] = new OpenAction { Title = "Сломано", Target = "x" },
             },
         };
-        return DashboardServer.Build(settings, _pairing, _runner, panelFolder);
+        return DashboardServer.Build(settings, _pairing, _runner, _weather, panelFolder);
     }
 
     private static string Address(WebApplication app) => app.Urls.Single().Replace("0.0.0.0", "127.0.0.1");
@@ -149,6 +152,44 @@ public sealed class ServerTests : IAsyncLifetime
         using var socket = await ConnectAsync(hello);
         await AssertClosedAsync(socket, code);
         Assert.Empty(_runner.Ran);
+    }
+
+    [Fact]
+    public async Task City_is_searched_and_chosen_from_the_panel()
+    {
+        using var socket = await ConnectAsync();
+        await ReceiveAsync(socket);
+
+        await SendAsync(socket, """{"type":"searchCity","id":"1","query":"Каз"}""");
+        var found = (await ReceiveAsync(socket))["cities"]![0]!;
+        Assert.Equal("Казань", (string?)found["name"]);
+        Assert.Equal("Татарстан, Россия", (string?)found["region"]);
+
+        await SendAsync(socket, $$"""{"type":"setCity","id":"2","city":{{found.ToJsonString()}}}""");
+        Assert.True((bool)(await ReceiveAsync(socket))["ok"]!);
+        Assert.True(File.Exists(Path.Combine(_folder.Path, "city.json")));
+
+        await SendAsync(socket, """{"type":"setCity","id":"3","city":null}""");
+        Assert.True((bool)(await ReceiveAsync(socket))["ok"]!);
+        Assert.False(File.Exists(Path.Combine(_folder.Path, "city.json")));
+
+        _web.Down = true;
+        await SendAsync(socket, """{"type":"searchCity","id":"4","query":"Каз"}""");
+        Assert.Equal("failed", (string?)(await ReceiveAsync(socket))["error"]!["code"]);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"city":"Казань"}""")]
+    [InlineData("""{"city":{"name":"Казань"}}""")]
+    [InlineData("""{"city":{"name":"Казань","lat":91,"lon":0}}""")]
+    [InlineData("""{"city":{"name":"Казань","lat":"55","lon":49}}""")]
+    public async Task Malformed_city_is_refused(string body)
+    {
+        using var socket = await ConnectAsync();
+        await ReceiveAsync(socket);
+        await SendAsync(socket, body.Insert(1, "\"type\":\"setCity\",\"id\":\"1\"" + (body == "{}" ? "" : ",")));
+        await AssertClosedAsync(socket, 4400);
     }
 
     [Fact]
