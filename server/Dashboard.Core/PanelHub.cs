@@ -32,11 +32,12 @@ public sealed class PanelHub
     private readonly Settings _settings;
     private readonly Pairing _pairing;
     private readonly IActionRunner _runner;
+    private readonly WeatherService _weather;
     private readonly ILogger _log;
 
-    public PanelHub(Settings settings, Pairing pairing, IActionRunner runner, ILogger<PanelHub> log)
+    public PanelHub(Settings settings, Pairing pairing, IActionRunner runner, WeatherService weather, ILogger<PanelHub> log)
     {
-        (_settings, _pairing, _runner, _log) = (settings, pairing, runner, log);
+        (_settings, _pairing, _runner, _weather, _log) = (settings, pairing, runner, weather, log);
         pairing.Revoked += DropAll;
     }
 
@@ -116,10 +117,14 @@ public sealed class PanelHub
         while (await ReceiveAsync(socket, panel.Cut) is { } message)
         {
             if (panel.Closed) return;
-            if (Text(message, "type") != "action") throw new BadMessageException("unknown type");
-            var id = Text(message, "id");
-            if (id.Length > 64) throw new BadMessageException("id is too long");
-            panel.Send(Serialize(await RunAsync(id, Text(message, "action"))));
+            var id = Text(message, "id", maxLength: 64);
+            panel.Send(Serialize(Text(message, "type") switch
+            {
+                "action" => await RunAsync(id, Text(message, "action")),
+                "searchCity" => await SearchCityAsync(id, Text(message, "query", maxLength: 100), panel.Cut),
+                "setCity" => SetCity(id, message),
+                _ => throw new BadMessageException("unknown type"),
+            }));
         }
     }
 
@@ -136,6 +141,40 @@ public sealed class PanelHub
         {
             _log.LogError(e, "Action {Action} failed", name);
             return Failure(id, "failed", e.Message);
+        }
+    }
+
+    private async Task<object> SearchCityAsync(string id, string query, CancellationToken stop)
+    {
+        try
+        {
+            return new { type = "result", id, ok = true, cities = await _weather.SearchAsync(query, stop) };
+        }
+        catch (Exception e) when (WeatherService.IsServiceFailure(e, stop))
+        {
+            _log.LogWarning("City search failed: {Reason}", e.Message);
+            return Failure(id, "failed", "Поиск города недоступен. Проверь интернет на компьютере");
+        }
+    }
+
+    private object SetCity(string id, JsonObject message)
+    {
+        if (!message.TryGetPropertyValue("city", out var city)) throw new BadMessageException("city expected");
+        var chosen = city switch
+        {
+            null => null,
+            JsonObject c => new City(Text(c, "name", maxLength: 100), Number(c, "lat", 90), Number(c, "lon", 180)),
+            _ => throw new BadMessageException("city must be an object or null"),
+        };
+        try
+        {
+            _weather.Choose(chosen);
+            return new { type = "result", id, ok = true };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _log.LogError(e, "City was not saved");
+            return Failure(id, "failed", "Не удалось сохранить город");
         }
     }
 
@@ -199,9 +238,14 @@ public sealed class PanelHub
         }
     }
 
-    private static string Text(JsonObject message, string field) =>
-        message[field] is JsonValue value && value.TryGetValue(out string? text)
+    private static string Text(JsonObject message, string field, int maxLength = int.MaxValue) =>
+        message[field] is JsonValue value && value.TryGetValue(out string? text) && text.Length <= maxLength
             ? text
+            : throw new BadMessageException($"{field} expected");
+
+    private static double Number(JsonObject message, string field, double limit) =>
+        message[field] is JsonValue value && value.TryGetValue(out double number) && Math.Abs(number) <= limit
+            ? number
             : throw new BadMessageException($"{field} expected");
 
     private static byte[] Serialize(object message) => JsonSerializer.SerializeToUtf8Bytes(message, Json);
