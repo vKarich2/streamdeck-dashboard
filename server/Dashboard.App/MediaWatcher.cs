@@ -13,7 +13,7 @@ internal static class MediaWatcher
     /// <param name="Picture">The cover as the player gave it, not read yet.</param>
     private sealed record Track(MediaState Media, IRandomAccessStreamReference? Picture);
 
-    public static async Task RunAsync(PanelHub hub, BrowserPlayer browser, Phone phone, CancellationToken stop)
+    public static async Task RunAsync(PanelHub hub, BrowserPlayer browser, Phone phone, StepLog log, CancellationToken stop)
     {
         using var timer = new PeriodicTimer(Interval);
         string? shown = null;
@@ -28,12 +28,17 @@ internal static class MediaWatcher
                 browser.Shown = shown == MediaState.Browser;
                 phone.Shown = shown == MediaState.Phone;
                 hub.SetState("media", media);
-                hub.SetState("cover", shown switch
+                var cover = shown switch
                 {
-                    MediaState.Pc => await covers.ReadAsync(pc?.Picture),
+                    // Chrome may give Windows a track without its picture, but the tab still has it.
+                    MediaState.Pc => await covers.ReadAsync(pc?.Picture)
+                        ?? (browser.Read()?.Title == media?.Title ? browser.Cover : null),
                     MediaState.Browser => browser.Cover,
                     _ => null, // An iPhone does not send covers over Bluetooth.
-                });
+                };
+                hub.SetState("cover", cover);
+                log.Write($"source: {shown ?? "none"}, cover: {(cover is null ? "no" : "yes")}, "
+                    + $"from Windows: {(shown == MediaState.Pc ? covers.Outcome : "not asked")}, extension: {browser.Status}");
             } while (await timer.WaitForNextTickAsync(stop));
         }
         catch (OperationCanceledException) { }

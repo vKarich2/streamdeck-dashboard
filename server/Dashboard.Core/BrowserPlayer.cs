@@ -19,6 +19,7 @@ public sealed class BrowserPlayer
     private const string CoverStart = "data:image/jpeg;base64,";
     private const int MaxMessageBytes = 100_000;
     private const int MaxTextLength = 300;
+    private const int MaxProblemLength = 60;
     /// <summary>The page shows whole seconds and may be late, so a smaller difference is not a seek.</summary>
     private const double SeekSeconds = 2;
     private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(1);
@@ -26,12 +27,13 @@ public sealed class BrowserPlayer
     private static readonly byte[] ReadRequest = Serialize(new { type = "read" });
 
     private sealed record Track(string? Title, string? Artist, bool Playing, double? PositionSec, double? DurationSec);
-    private sealed record Message(string? Type, Track? Track, string? Cover);
+    private sealed record Message(string? Type, Track? Track, string? Cover, string? Problem);
 
     private int _connected;
     private double? _shownPosition;
     private volatile MediaState? _media;
     private volatile string? _cover;
+    private volatile string? _problem;
     private volatile Channel<byte[]>? _commands;
 
     /// <summary>Whether the panel shows this track now, so its buttons must control the tab.</summary>
@@ -41,6 +43,12 @@ public sealed class BrowserPlayer
 
     /// <summary>A data URL, or null.</summary>
     public string? Cover => _cover;
+
+    /// <summary>For the log: the connection, the track and why there is no cover. Has no track names.</summary>
+    public string Status => _commands is null ? "not connected"
+        : _media is null ? "connected, no track"
+        : _cover is not null ? "cover received"
+        : $"no cover, {_problem ?? "not sent yet"}";
 
     public void Send(MediaCommand command)
     {
@@ -77,7 +85,7 @@ public sealed class BrowserPlayer
         {
             cut.Cancel();
             await writing;
-            (_commands, _media, _cover) = (null, null, null);
+            (_commands, _media, _cover, _problem) = (null, null, null, null);
             Volatile.Write(ref _connected, 0);
         }
     }
@@ -134,6 +142,7 @@ public sealed class BrowserPlayer
                     && !(cover.StartsWith(CoverStart, StringComparison.Ordinal) && Base64.IsValid(cover.AsSpan(CoverStart.Length))))
                     throw new FormatException("cover must be a JPEG data URL");
                 _cover = message.Cover;
+                _problem = message.Problem is { Length: > MaxProblemLength } ? "unknown" : message.Problem;
                 break;
             default:
                 throw new FormatException("unknown type");

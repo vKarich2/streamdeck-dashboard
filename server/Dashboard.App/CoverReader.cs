@@ -15,22 +15,36 @@ internal sealed class CoverReader
     private byte[] _source = [];
     private string? _cover;
 
+    /// <summary>How the last read went, for the log.</summary>
+    public string Outcome { get; private set; } = "";
+
     /// <summary>Returns a data URL, or null when the player gave no usable picture.</summary>
     public async Task<string?> ReadAsync(IRandomAccessStreamReference? thumbnail)
     {
-        if (thumbnail is null) return null;
+        if (thumbnail is null)
+        {
+            Outcome = "the player gives no picture";
+            return null;
+        }
         try
         {
             // Read every time: a player may name the new track first and change the picture a moment later.
             var source = await DownloadAsync(thumbnail);
             if (source.AsSpan().SequenceEqual(_source)) return _cover;
+            Outcome = $"{source.Length} bytes, not drawn";
             // Remembered before drawing, so a broken picture is tried once and not every second.
             (_source, _cover) = (source, null);
-            return _cover = source.Length == 0 ? null : Shrink(source);
+            if (source.Length > 0)
+            {
+                _cover = Shrink(source);
+                Outcome = "shown";
+            }
+            return _cover;
         }
-        catch (Exception)
+        catch (Exception e)
         {
             // The player closed mid-call or gave something that is not a picture. Both are reported in many ways.
+            Outcome = $"error: {e.GetType().Name} 0x{e.HResult:X8}";
             return null;
         }
     }

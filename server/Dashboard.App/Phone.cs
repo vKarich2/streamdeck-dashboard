@@ -18,10 +18,7 @@ internal sealed class Phone(string folder)
     private static readonly TimeSpan Patience = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(5);
 
-    private const int MaxLogBytes = 100_000;
-
-    private readonly string _log = Path.Combine(folder, "phone.log");
-    private string _logged = "";
+    private readonly StepLog _log = new(Path.Combine(folder, "phone.log"));
     private volatile AppleMedia? _media;
     private volatile GattCharacteristic? _commands;
 
@@ -40,7 +37,6 @@ internal sealed class Phone(string folder)
 
     public async Task RunAsync(CancellationToken stop)
     {
-        TryDeleteLog();
         try
         {
             while (true)
@@ -48,17 +44,17 @@ internal sealed class Phone(string folder)
                 try
                 {
                     var found = await FindAsync(stop);
-                    if (found.Count == 0) Log("no iPhone among paired Bluetooth LE devices");
+                    if (found.Count == 0) _log.Write("no iPhone among paired Bluetooth LE devices");
                     for (var i = 0; i < found.Count; i++)
                     {
-                        Log($"trying device {i + 1} of {found.Count}");
+                        _log.Write($"trying device {i + 1} of {found.Count}");
                         await FollowAsync(found[i], stop);
                     }
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     // Bluetooth is off, missing, or the phone left mid-call. Windows reports these in many ways.
-                    Log($"error: {e.GetType().Name} 0x{e.HResult:X8} {e.Message}");
+                    _log.Write($"error: {e.GetType().Name} 0x{e.HResult:X8} {e.Message}");
                 }
                 await Task.Delay(SearchInterval, stop);
             }
@@ -151,7 +147,7 @@ internal sealed class Phone(string folder)
             }
             _commands = Find(AppleMedia.RemoteCommand);
             _media = media;
-            Log("connected");
+            _log.Write("connected");
             return true;
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -162,7 +158,7 @@ internal sealed class Phone(string folder)
 
     private bool Failed(string reason)
     {
-        Log(reason);
+        _log.Write(reason);
         return false;
     }
 
@@ -178,7 +174,7 @@ internal sealed class Phone(string folder)
         try
         {
             if (device.ConnectionStatus == BluetoothConnectionStatus.Connected) await gone.Task.WaitAsync(stop);
-            Log("disconnected");
+            _log.Write("disconnected");
         }
         finally
         {
@@ -193,25 +189,6 @@ internal sealed class Phone(string folder)
         _commands = null;
         _service?.Dispose();
         _service = null;
-    }
-
-    /// <summary>Only changes are written, so the file stays small. Track names never get here.</summary>
-    private void Log(string line)
-    {
-        if (line == _logged) return;
-        _logged = line;
-        try
-        {
-            if (new FileInfo(_log) is { Exists: true, Length: > MaxLogBytes }) return;
-            File.AppendAllText(_log, $"{DateTime.Now:HH:mm:ss} {line}{Environment.NewLine}");
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
-
-    private void TryDeleteLog()
-    {
-        try { File.Delete(_log); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private static async Task ReadWholeAsync(AppleMedia media, GattCharacteristic attribute, byte[] update)

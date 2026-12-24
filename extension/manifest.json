@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dashboard: трек из Spotify",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Передаёт программе Dashboard на этом компьютере трек из вкладки Spotify.",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxa0FlS/pcZF8sRETmoRTEn3cvMwABQBn2+yK21eenqZTBc/IMTmIgMCaTHhPixFxfr5qZwX7d+bRB3JBdQKoec5gOjEfFBuToHyve7foyfA1zcgkF5/luCrN/DW7UvdIvbVGYeQq3qgMCY93vcq+Ks+0ap19p6o0pA11YCTsQF2SWcUZP9kwEiV0RRnGBY0HHKZQW5BBHbPO8NF8z/cu5jaWBmQMnKPbgpHqBmnWO+j3yl+cSIXOdh6Nt5DYd5KXAvIAp1iCaJbBscdTdEZKu+koPfkuOuK4Z5v5Nn1pTOCcR6iX0YKqBMHaLOBLKfc8zM6UD2NHm/AWzv9pvYflowIDAQAB",

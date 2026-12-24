@@ -90,6 +90,16 @@ public sealed class BrowserPlayerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Status_tells_why_there_is_no_cover()
+    {
+        Assert.Equal("not connected", _browser.Status);
+        using var socket = await ConnectAsync();
+        await SendTrackAsync(socket, 5);
+        await SendAsync(socket, """{"type":"cover","cover":null,"problem":"HTTP 404"}""");
+        await UntilAsync(() => _browser.Status == "no cover, HTTP 404");
+    }
+
+    [Fact]
     public async Task Starting_point_changes_only_on_a_seek_or_a_pause()
     {
         using var socket = await ConnectAsync();

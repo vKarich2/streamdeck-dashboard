@@ -33,7 +33,7 @@ internal static class Program
             using var stop = new CancellationTokenSource();
             var hub = app.Services.GetRequiredService<PanelHub>();
             var watching = Task.WhenAll(
-                Task.Run(() => MediaWatcher.RunAsync(hub, browser, phone, stop.Token)),
+                Task.Run(() => MediaWatcher.RunAsync(hub, browser, phone, new StepLog(Path.Combine(folder, "media.log")), stop.Token)),
                 Task.Run(() => phone.RunAsync(stop.Token)),
                 Task.Run(() => VolumeWatcher.RunAsync(hub, stop.Token)),
                 Task.Run(() => weather.RunAsync(state => hub.SetState("weather", state), app.Logger, stop.Token)));

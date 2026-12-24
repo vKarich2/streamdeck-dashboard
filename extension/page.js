@@ -27,7 +27,8 @@ export function readPlayer() {
   const durationSec = end.startsWith('-') && positionSec !== null ? positionSec + seconds(end) : seconds(end);
   return {
     track: { title: title.slice(0, 300), artist: artist.slice(0, 300), playing, positionSec, durationSec },
-    cover: widget?.querySelector('img')?.src ?? null
+    // With the enlarged cover open, the picture moves out of the widget.
+    cover: (widget?.querySelector('img') ?? document.querySelector('[data-testid="cover-art-image"], [data-testid="cover-art-image"] img'))?.src || null
   };
 }
 

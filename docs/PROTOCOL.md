@@ -151,7 +151,7 @@ Content-Type: application/json
 {"type":"command","command":"playPause"}
 ```
 
-Расширение отвечает на `read` треком. Обложку шлёт, только когда она меняется: JPEG 168×168 в виде data URL. `null` значит, что трека или обложки нет:
+Расширение отвечает на `read` треком. Обложку шлёт, только когда она меняется: JPEG 168×168 в виде data URL. `null` значит, что трека или обложки нет, тогда `problem` (до 60 символов) говорит почему, для журнала:
 
 ```json
 {"type":"track","track":{"title":"…","artist":"…","playing":true,"positionSec":65,"durationSec":200}}
