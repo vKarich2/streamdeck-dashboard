@@ -9,7 +9,7 @@ public sealed class WeatherTests : IDisposable
 {
     private readonly TempFolder _folder = new();
     private readonly FakeWeb _web = new();
-    private readonly FakeLocator _locator = new() { Here = (55.8467, 48.5012) };
+    private readonly FakeLocator _locator = new() { Here = new Place(55.8467, 48.5012, Rough: false) };
     private readonly CancellationTokenSource _stop = new(TimeSpan.FromSeconds(20));
     private readonly Channel<WeatherState> _published = Channel.CreateUnbounded<WeatherState>();
 
@@ -53,6 +53,16 @@ public sealed class WeatherTests : IDisposable
         Start();
         Assert.Equal(new WeatherState(null, "Выбери город", null, null, null, true), await NextAsync());
         Assert.Empty(_web.Asked);
+    }
+
+    [Fact]
+    public async Task Rough_location_is_marked_until_a_city_is_chosen()
+    {
+        _locator.Here = new Place(55.8467, 48.5012, Rough: true);
+        var service = Start();
+        Assert.True((await NextAsync()).Rough);
+        service.Choose(new City("Казань", 55.78874, 49.12214));
+        Assert.False((await NextAsync()).Rough);
     }
 
     [Fact]

@@ -46,6 +46,6 @@ internal sealed class FakeWeb : HttpMessageHandler
 
 internal sealed class FakeLocator : ILocator
 {
-    public (double Lat, double Lon)? Here;
-    public Task<(double Lat, double Lon)?> LocateAsync(CancellationToken stop) => Task.FromResult(Here);
+    public Place? Here;
+    public Task<Place?> LocateAsync(CancellationToken stop) => Task.FromResult(Here);
 }

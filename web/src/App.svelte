@@ -169,7 +169,7 @@
     {#if link.status === 'pairing'}
       <Pairing {client} />
     {:else if choosingCity}
-      <CityPicker {client} auto={pc.weather?.auto ?? true} close={() => (choosingCity = false)} {show} />
+      <CityPicker {client} auto={pc.weather?.auto ?? true} rough={pc.weather?.rough ?? false} close={() => (choosingCity = false)} {show} />
     {:else}
       <section class="banner">
         <div class="banner-text">

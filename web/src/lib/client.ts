@@ -7,7 +7,7 @@ export interface PcState {
   system?: Maybe<{ cpuPercent?: Maybe<number>; cpuTemp?: Maybe<number>; gpuPercent?: Maybe<number>; gpuTemp?: Maybe<number>; ramUsedGb?: Maybe<number>; ramTotalGb?: Maybe<number> }>;
   volumes?: Maybe<{ id: string; name: string; level: number }[]>;
   mic?: Maybe<{ on: boolean }>;
-  weather?: Maybe<{ temp?: Maybe<number>; text: string; nightTemp?: Maybe<number>; icon?: Maybe<string>; city?: Maybe<string>; auto?: boolean }>;
+  weather?: Maybe<{ temp?: Maybe<number>; text: string; nightTemp?: Maybe<number>; icon?: Maybe<string>; city?: Maybe<string>; auto?: boolean; rough?: boolean }>;
 
   // Not in the protocol yet, only the demo fills these.
   fps?: number;

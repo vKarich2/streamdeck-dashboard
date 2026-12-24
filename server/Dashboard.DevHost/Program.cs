@@ -26,7 +26,7 @@ await app.WaitForShutdownAsync();
 /// <summary>Development machines have no common way to tell their location: choose a city on the panel.</summary>
 sealed class NowhereLocator : ILocator
 {
-    public Task<(double Lat, double Lon)?> LocateAsync(CancellationToken stop) => Task.FromResult<(double, double)?>(null);
+    public Task<Place?> LocateAsync(CancellationToken stop) => Task.FromResult<Place?>(null);
 }
 
 sealed class LoggingRunner : IActionRunner
