@@ -94,12 +94,18 @@ Content-Type: application/json
 | --- | --- | --- |
 | `media` | `{title, artist, playing, positionSec, durationSec, positionAtMs}` | есть |
 | `activeApp` | `{name}` | позже |
-| `system` | `{cpuPercent, cpuTemp, gpuPercent, gpuTemp, ramUsedGb, ramTotalGb}` | позже |
+| `system` | `{cpuPercent, cpuTemp, gpuPercent, gpuTemp, ramUsedGb, ramTotalGb}`, раз в 2 секунды | есть |
+| `history` | `{cpuPercent, gpuTemp}`: массивы за последние 10 минут | есть |
 | `volumes` | `[{id, name, level}]`, `level` 0–100 | позже |
 | `mic` | `{on}` | позже |
 | `weather` | `{temp, text, nightTemp}`, градусы Цельсия | позже |
 
 Позиция трека сейчас, если `playing`: `positionSec + (nowMs − positionAtMs) / 1000`, где `nowMs` это текущее время по часам ПК. На паузе просто `positionSec`. `positionSec`, `durationSec` и `positionAtMs` бывают `null`: не каждый плеер их сообщает.
+
+Нагрузка и память:
+- `cpuTemp` сейчас всегда `null`: Windows не отдаёт температуру процессора обычной программе. `gpuTemp` равно `null`, если видеокарта её не сообщает.
+- `gpuPercent` это самый занятый блок самой занятой видеокарты, `gpuTemp` это самая горячая из видеокарт. На компьютере с двумя видеокартами это могут быть разные.
+- В `history` одна точка это среднее за 10 секунд, старые идут первыми, не больше 61. Последняя точка только что закончилась. `null` внутри массива значит, что данных не было, например компьютер спал.
 
 Темы «позже» уже можно рисовать: формат закреплён, до появления данных темы просто нет в `state`.
 
