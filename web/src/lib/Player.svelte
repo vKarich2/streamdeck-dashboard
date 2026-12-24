@@ -16,6 +16,7 @@
   }
   let { media, cover, volume, setLevel, pcNow, can, run }: Props = $props();
 
+  const titles: Record<string, string | undefined> = { browser: 'Играет в Spotify', phone: 'Играет на телефоне' };
   const position = $derived(media ? trackPosition(media, pcNow) : null);
   const played = $derived(position !== null && media?.durationSec ? (position / media.durationSec) * 100 : 0);
   const time = $derived.by(() => {
@@ -27,7 +28,7 @@
 </script>
 
 <section class="box player">
-  <h2 class="small-title">{media?.source === 'phone' ? 'Играет на телефоне' : 'Сейчас играет'}</h2>
+  <h2 class="small-title">{titles[media?.source ?? ''] ?? 'Сейчас играет'}</h2>
   {#if media && cover}
     <div class="record">
       <img class="record-cover" src={cover} alt="" width="84" height="84" />

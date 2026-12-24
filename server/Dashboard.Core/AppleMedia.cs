@@ -78,8 +78,8 @@ public sealed class AppleMedia
         && double.IsFinite(number) ? number : null;
 }
 
-/// <summary>Values of the commands an iPhone accepts.</summary>
-public enum PhoneCommand : byte
+/// <summary>Commands to a player outside Windows. The values are those an iPhone accepts.</summary>
+public enum MediaCommand : byte
 {
     PlayPause = 2,
     Next = 3,

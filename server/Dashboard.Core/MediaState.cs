@@ -6,13 +6,18 @@ public sealed record MediaState(
     string Source = MediaState.Pc)
 {
     public const string Pc = "pc";
+    public const string Browser = "browser";
     public const string Phone = "phone";
 
-    /// <summary>What plays wins, the PC first. If nothing plays, the last shown source stays.</summary>
-    public static MediaState? Pick(MediaState? pc, MediaState? phone, string? shown)
+    /// <summary>What plays wins, the earlier in the list the better. If nothing plays, the last shown source stays.</summary>
+    public static MediaState? Pick(string? shown, params ReadOnlySpan<MediaState?> sources)
     {
-        if (pc is { Playing: true }) return pc;
-        if (phone is { Playing: true }) return phone;
-        return shown == Phone ? phone ?? pc : pc ?? phone;
+        MediaState? paused = null;
+        foreach (var media in sources)
+        {
+            if (media is { Playing: true }) return media;
+            if (paused is null || media?.Source == shown) paused = media ?? paused;
+        }
+        return paused;
     }
 }

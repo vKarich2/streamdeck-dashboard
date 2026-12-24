@@ -55,12 +55,12 @@ public sealed class MediaTests
     {
         MediaState pc = new("pc", "", true, null, null, null), pcPaused = pc with { Playing = false };
         MediaState phone = pc with { Title = "phone", Source = "phone" }, phonePaused = phone with { Playing = false };
-        Assert.Equal(pc, MediaState.Pick(pc, phone, "phone"));
-        Assert.Equal(phone, MediaState.Pick(pcPaused, phone, "pc"));
-        Assert.Equal(phonePaused, MediaState.Pick(pcPaused, phonePaused, "phone"));
-        Assert.Equal(pcPaused, MediaState.Pick(pcPaused, phonePaused, "pc"));
-        Assert.Equal(pcPaused, MediaState.Pick(pcPaused, null, "phone"));
-        Assert.Equal(phonePaused, MediaState.Pick(null, phonePaused, null));
-        Assert.Null(MediaState.Pick(null, null, "phone"));
+        Assert.Equal(pc, MediaState.Pick("phone", pc, phone));
+        Assert.Equal(phone, MediaState.Pick("pc", pcPaused, phone));
+        Assert.Equal(phonePaused, MediaState.Pick("phone", pcPaused, phonePaused));
+        Assert.Equal(pcPaused, MediaState.Pick("pc", pcPaused, phonePaused));
+        Assert.Equal(pcPaused, MediaState.Pick("phone", pcPaused, null));
+        Assert.Equal(phonePaused, MediaState.Pick(null, null, phonePaused));
+        Assert.Null(MediaState.Pick("phone", null, null));
     }
 }

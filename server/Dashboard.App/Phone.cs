@@ -14,6 +14,8 @@ internal sealed class Phone(string folder)
 {
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan SearchInterval = TimeSpan.FromSeconds(10);
+    /// <summary>After this the next device gets its turn. One request to an absent phone takes up to 40 s.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(5);
 
     private const int MaxLogBytes = 100_000;
@@ -28,7 +30,7 @@ internal sealed class Phone(string folder)
 
     public MediaState? Read() => _media?.Read(Now);
 
-    public void Send(PhoneCommand command)
+    public void Send(MediaCommand command)
     {
         if (_commands is not { } commands) throw new InvalidOperationException("Телефон отключился");
         var sending = commands.WriteValueAsync(new[] { (byte)command }.AsBuffer(), GattWriteOption.WriteWithResponse).AsTask();
@@ -45,8 +47,13 @@ internal sealed class Phone(string folder)
             {
                 try
                 {
-                    if (await FindAsync(stop) is { } id) await FollowAsync(id, stop);
-                    else Log("no iPhone among paired Bluetooth LE devices");
+                    var found = await FindAsync(stop);
+                    if (found.Count == 0) Log("no iPhone among paired Bluetooth LE devices");
+                    for (var i = 0; i < found.Count; i++)
+                    {
+                        Log($"trying device {i + 1} of {found.Count}");
+                        await FollowAsync(found[i], stop);
+                    }
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
@@ -59,20 +66,27 @@ internal sealed class Phone(string folder)
         catch (OperationCanceledException) { }
     }
 
-    private static async Task<string?> FindAsync(CancellationToken stop)
+    /// <summary>
+    /// Windows may give the Bluetooth LE side of an iPhone another name, such as "4", and no kind.
+    /// Such devices are tried too, after those that are surely phones.
+    /// </summary>
+    private static async Task<List<string>> FindAsync(CancellationToken stop)
     {
+        List<string> phones = [], unknown = [];
         var selector = BluetoothLEDevice.GetDeviceSelectorFromPairingState(true);
         foreach (var found in await DeviceInformation.FindAllAsync(selector).AsTask(stop))
         {
-            if (found.Name.Contains("iPhone", StringComparison.OrdinalIgnoreCase)) return found.Id;
             using var device = await BluetoothLEDevice.FromIdAsync(found.Id).AsTask(stop);
-            if (device?.Appearance.Category == BluetoothLEAppearanceCategories.Phone) return found.Id;
+            var kind = device?.Appearance.Category;
+            if (found.Name.Contains("iPhone", StringComparison.OrdinalIgnoreCase) || kind == BluetoothLEAppearanceCategories.Phone)
+                phones.Add(found.Id);
+            else if (kind == BluetoothLEAppearanceCategories.Uncategorized) unknown.Add(found.Id);
         }
-        return null;
+        return [.. phones, .. unknown];
     }
 
     /// <summary>
-    /// Stays with one phone until it is unpaired. The device and the session are held all the time: releasing them
+    /// Stays with one phone until it is unpaired or gives nothing for a while. The device and the session are held all the time: releasing them
     /// after a failed try would drop a connection that is still being set up. The first request after the phone changes
     /// its random address often fails as Unreachable, so failures are repeated.
     /// </summary>
@@ -85,9 +99,10 @@ internal sealed class Phone(string folder)
 
         while (device.DeviceInformation.Pairing.IsPaired)
         {
+            var giveUpAt = Environment.TickCount64 + (long)Patience.TotalMilliseconds;
             while (!await TrySubscribeAsync(device, stop))
             {
-                if (!device.DeviceInformation.Pairing.IsPaired) return;
+                if (!device.DeviceInformation.Pairing.IsPaired || Environment.TickCount64 > giveUpAt) return;
                 await Task.Delay(RetryInterval, stop);
             }
             await ListenAsync(device, stop);

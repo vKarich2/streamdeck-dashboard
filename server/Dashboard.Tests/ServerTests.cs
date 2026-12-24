@@ -34,6 +34,7 @@ public sealed class ServerTests : IAsyncLifetime
     private readonly HttpClient _http = new();
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromSeconds(30));
     private readonly FakeWeb _web = new();
+    private readonly BrowserPlayer _browser = new();
     private Pairing _pairing = null!;
     private WeatherService _weather = null!;
     private WebApplication _app = null!;
@@ -59,7 +60,7 @@ public sealed class ServerTests : IAsyncLifetime
                 ["broken"] = new OpenAction { Title = "Сломано", Target = "x" },
             },
         };
-        return DashboardServer.Build(settings, _pairing, _runner, _weather, panelFolder);
+        return DashboardServer.Build(settings, _pairing, _runner, _weather, _browser, panelFolder);
     }
 
     private static string Address(WebApplication app) => app.Urls.Single().Replace("0.0.0.0", "127.0.0.1");

@@ -4,7 +4,7 @@ using Windows.Storage.Streams;
 
 namespace Dashboard.App;
 
-/// <summary>Publishes the track Windows shows in its own media controls, or the one on the phone.</summary>
+/// <summary>Publishes the track Windows shows in its own media controls, the one in a Spotify tab, or the one on the phone.</summary>
 internal static class MediaWatcher
 {
     // shortcut: polls once a second, switch to session events if the delay is ever noticeable.
@@ -13,7 +13,7 @@ internal static class MediaWatcher
     /// <param name="Picture">The cover as the player gave it, not read yet.</param>
     private sealed record Track(MediaState Media, IRandomAccessStreamReference? Picture);
 
-    public static async Task RunAsync(PanelHub hub, Phone phone, CancellationToken stop)
+    public static async Task RunAsync(PanelHub hub, BrowserPlayer browser, Phone phone, CancellationToken stop)
     {
         using var timer = new PeriodicTimer(Interval);
         string? shown = null;
@@ -23,12 +23,17 @@ internal static class MediaWatcher
             do
             {
                 var pc = await ReadAsync();
-                var media = MediaState.Pick(pc?.Media, phone.Read(), shown);
+                var media = MediaState.Pick(shown, pc?.Media, browser.Read(), phone.Read());
                 shown = media?.Source;
+                browser.Shown = shown == MediaState.Browser;
                 phone.Shown = shown == MediaState.Phone;
                 hub.SetState("media", media);
-                // An iPhone does not send covers over Bluetooth.
-                hub.SetState("cover", shown == MediaState.Pc ? await covers.ReadAsync(pc?.Picture) : null);
+                hub.SetState("cover", shown switch
+                {
+                    MediaState.Pc => await covers.ReadAsync(pc?.Picture),
+                    MediaState.Browser => browser.Cover,
+                    _ => null, // An iPhone does not send covers over Bluetooth.
+                });
             } while (await timer.WaitForNextTickAsync(stop));
         }
         catch (OperationCanceledException) { }

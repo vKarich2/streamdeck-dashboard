@@ -5,7 +5,7 @@ using Dashboard.Core;
 
 namespace Dashboard.App;
 
-internal sealed class WindowsActionRunner(Phone phone) : IActionRunner
+internal sealed class WindowsActionRunner(BrowserPlayer browser, Phone phone) : IActionRunner
 {
     public void Run(PanelAction action)
     {
@@ -13,7 +13,9 @@ internal sealed class WindowsActionRunner(Phone phone) : IActionRunner
         {
             case KeysAction keys:
                 var chord = KeyChord.Parse(keys.Keys);
-                if (phone.Shown && PhoneCommandFor(chord) is { } command) phone.Send(command);
+                var command = CommandFor(chord);
+                if (command is { } forBrowser && browser.Shown) browser.Send(forBrowser);
+                else if (command is { } forPhone && phone.Shown) phone.Send(forPhone);
                 else Press(chord);
                 break;
             case OpenAction open:
@@ -42,12 +44,12 @@ internal sealed class WindowsActionRunner(Phone phone) : IActionRunner
         }
     }
 
-    /// <summary>Media keys reach only players on this PC, so the phone needs its own command.</summary>
-    private static PhoneCommand? PhoneCommandFor(ushort[] chord) => chord switch
+    /// <summary>Media keys reach only players on this PC, so others need their own command.</summary>
+    private static MediaCommand? CommandFor(ushort[] chord) => chord switch
     {
-        [0xB0] => PhoneCommand.Next, // VK_MEDIA_NEXT_TRACK
-        [0xB1] => PhoneCommand.Previous, // VK_MEDIA_PREV_TRACK
-        [0xB3] => PhoneCommand.PlayPause, // VK_MEDIA_PLAY_PAUSE
+        [0xB0] => MediaCommand.Next, // VK_MEDIA_NEXT_TRACK
+        [0xB1] => MediaCommand.Previous, // VK_MEDIA_PREV_TRACK
+        [0xB3] => MediaCommand.PlayPause, // VK_MEDIA_PLAY_PAUSE
         _ => null,
     };
 

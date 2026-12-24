@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="../Dashboard.Core/Dashboard.Core.csproj" />
     <Content Include="../../web/dist/**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="../../extension/**" LinkBase="extension" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>
