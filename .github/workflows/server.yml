@@ -1,0 +1,49 @@
+name: PC app
+
+on:
+  pull_request:
+    paths: [server/**, web/**, .github/workflows/server.yml]
+  push:
+    branches: [main]
+    paths: [server/**, web/**, .github/workflows/server.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build panel
+        if: hashFiles('web/package-lock.json') != ''
+        working-directory: web
+        run: npm ci && npm run build
+
+      - name: Test
+        run: dotnet test server/Dashboard.slnx
+
+      - name: Publish
+        run: dotnet publish server/Dashboard.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+
+      - name: Start the published app and ask it for a page
+        shell: pwsh
+        run: |
+          $app = Start-Process publish/Dashboard.exe -PassThru
+          try {
+            $page = Invoke-WebRequest http://localhost:8787 -MaximumRetryCount 15 -RetryIntervalSec 1
+            if ($page.StatusCode -ne 200) { throw "status $($page.StatusCode)" }
+            Start-Sleep 3
+            if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
+          } finally { if (-not $app.HasExited) { $app.Kill() } }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dashboard-windows
+          path: publish
+          retention-days: 7
