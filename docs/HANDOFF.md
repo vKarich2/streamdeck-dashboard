@@ -15,7 +15,7 @@ _Обновлено: 2026-12-24 20:22 UTC_
 
 | Порядок | Что | Конфликты |
 | --- | --- | --- |
-| 1 | Ветка `claude/project-thread-d7xctv`: этот файл и команда `/handoff`, включает [№1](https://github.com/vKarich2/streamdeck-dashboard/pull/1) | нет |
+| 1 | [№19](https://github.com/vKarich2/streamdeck-dashboard/pull/19): этот файл и команда `/handoff`, включает [№1](https://github.com/vKarich2/streamdeck-dashboard/pull/1) | нет |
 | 2 | [№3](https://github.com/vKarich2/streamdeck-dashboard/pull/3): программа на ПК, включает панель из [№2](https://github.com/vKarich2/streamdeck-dashboard/pull/2). Слить после ревью первой версии | `README.md`, `DECISIONS.md` |
 | 3 | [№18](https://github.com/vKarich2/streamdeck-dashboard/pull/18): порядок работы с тикетами | `CHANGELOG.md`, `DECISIONS.md` |
 | 4 | Ветка `claude/design-sitemap`: сайт-план, pull request ещё не открыт | `CHANGELOG.md` |
@@ -48,10 +48,10 @@ _Обновлено: 2026-12-24 20:22 UTC · ветка `claude/design-sitemap` 
 - **Важно знать:** состав экранов предложил Claude, Влад по отдельности его не подтверждал ([#14](https://github.com/vKarich2/streamdeck-dashboard/issues/14)).
 
 ## Документация и инструменты
-_Обновлено: 2026-12-24 20:22 UTC · ветка `claude/project-thread-d7xctv` · включает [№1](https://github.com/vKarich2/streamdeck-dashboard/pull/1)_
+_Обновлено: 2026-12-24 20:22 UTC · ветка `claude/project-thread-d7xctv` · pull request: [№19](https://github.com/vKarich2/streamdeck-dashboard/pull/19), включает [№1](https://github.com/vKarich2/streamdeck-dashboard/pull/1)_
 
 - **Сделано:** `main` назначена основной веткой. Есть команда [`/handoff`](../.claude/skills/handoff/SKILL.md). Тикеты с приоритетами P0–P3 ведутся в GitHub Issues, порядок работы в [№18](https://github.com/vKarich2/streamdeck-dashboard/pull/18).
 - **Проверено:** Влад вызвал `/handoff` в новой сессии. Команда не нашлась, потому что её файла ещё нет в `main`; шаги выполнены по файлу из ветки [№1](https://github.com/vKarich2/streamdeck-dashboard/pull/1).
 - **Не закончено:** команда заработает сама не раньше, чем её файл попадёт в `main` ([#17](https://github.com/vKarich2/streamdeck-dashboard/issues/17)).
-- **Следующий шаг:** слить pull request этой ветки и снова вызвать `/handoff` в новой сессии.
+- **Следующий шаг:** слить [№19](https://github.com/vKarich2/streamdeck-dashboard/pull/19) и снова вызвать `/handoff` в новой сессии.
 - **Важно знать:** документацию править в репозитории, копия в файлах проекта на claude.ai устарела. Скиллы лежат в файлах проекта, папка `skills/`, в репозиторий не входят.
