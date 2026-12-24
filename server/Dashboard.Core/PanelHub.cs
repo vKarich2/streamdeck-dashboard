@@ -1,0 +1,255 @@
+using System.Net.WebSockets;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading.Channels;
+using Microsoft.Extensions.Logging;
+
+namespace Dashboard.Core;
+
+/// <summary>Carries out an action on this PC. Throws with a user-facing message when it fails.</summary>
+public interface IActionRunner
+{
+    void Run(PanelAction action);
+}
+
+/// <summary>Holds the current state and the connected panels. Wire format: docs/PROTOCOL.md.</summary>
+public sealed class PanelHub
+{
+    private const int ProtocolVersion = 1;
+    private const int MaxMessageBytes = 4096;
+    private const WebSocketCloseStatus BadMessage = (WebSocketCloseStatus)4400;
+    private const WebSocketCloseStatus NotPaired = (WebSocketCloseStatus)4401;
+    private const WebSocketCloseStatus UnsupportedVersion = (WebSocketCloseStatus)4402;
+    private static readonly TimeSpan HelloTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PingInterval = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(2);
+    private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
+
+    private readonly Lock _gate = new();
+    private readonly Dictionary<string, JsonNode?> _state = [];
+    private readonly HashSet<Panel> _panels = [];
+    private readonly Settings _settings;
+    private readonly Pairing _pairing;
+    private readonly IActionRunner _runner;
+    private readonly ILogger _log;
+
+    public PanelHub(Settings settings, Pairing pairing, IActionRunner runner, ILogger<PanelHub> log)
+    {
+        (_settings, _pairing, _runner, _log) = (settings, pairing, runner, log);
+        pairing.Revoked += DropAll;
+    }
+
+    /// <summary>Publishes a state topic to every panel if its value changed.</summary>
+    public void SetState(string topic, object? value)
+    {
+        var node = JsonSerializer.SerializeToNode(value, Json);
+        lock (_gate)
+        {
+            if (_state.TryGetValue(topic, out var old) && JsonNode.DeepEquals(old, node)) return;
+            _state[topic] = node;
+            var message = Serialize(new { type = "state", state = new Dictionary<string, JsonNode?> { [topic] = node } });
+            foreach (var panel in _panels) panel.Send(message);
+        }
+    }
+
+    public async Task ServeAsync(WebSocket socket, CancellationToken stop)
+    {
+        using var panel = new Panel(stop);
+        var writing = WriteAsync(socket, panel);
+        try
+        {
+            if (await GreetAsync(socket, panel)) await ReadAsync(socket, panel);
+        }
+        catch (BadMessageException e)
+        {
+            _log.LogWarning("Panel sent a bad message: {Reason}", e.Message);
+            panel.Close(BadMessage, e.Message);
+        }
+        catch (Exception e) when (e is WebSocketException or OperationCanceledException)
+        {
+            _log.LogDebug("Panel connection ended: {Reason}", e.Message);
+        }
+        finally
+        {
+            lock (_gate) _panels.Remove(panel);
+            panel.Close(WebSocketCloseStatus.NormalClosure, "");
+            await writing;
+        }
+    }
+
+    private async Task<bool> GreetAsync(WebSocket socket, Panel panel)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(panel.Cut);
+        timeout.CancelAfter(HelloTimeout);
+        if (await ReceiveAsync(socket, timeout.Token) is not { } hello) return false;
+        if (Text(hello, "type") != "hello") throw new BadMessageException("hello expected");
+        if (hello["v"] is not JsonValue v || !v.TryGetValue(out int version) || version != ProtocolVersion)
+        {
+            panel.Close(UnsupportedVersion, "unsupported version");
+            return false;
+        }
+
+        // Under the lock DropAll takes, so a panel cannot slip in while its token is being revoked.
+        lock (_gate)
+        {
+            if (!_pairing.IsPaired(Text(hello, "token")))
+            {
+                panel.Close(NotPaired, "not paired");
+                return false;
+            }
+            panel.Send(Serialize(new
+            {
+                type = "welcome",
+                v = ProtocolVersion,
+                nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                actions = _settings.Actions.Select(a => new { id = a.Key, title = a.Value.Title }),
+                state = _state,
+            }));
+            _panels.Add(panel);
+            return true;
+        }
+    }
+
+    private async Task ReadAsync(WebSocket socket, Panel panel)
+    {
+        while (await ReceiveAsync(socket, panel.Cut) is { } message)
+        {
+            if (panel.Closed) return;
+            if (Text(message, "type") != "action") throw new BadMessageException("unknown type");
+            var id = Text(message, "id");
+            if (id.Length > 64) throw new BadMessageException("id is too long");
+            panel.Send(Serialize(await RunAsync(id, Text(message, "action"))));
+        }
+    }
+
+    private async Task<object> RunAsync(string id, string name)
+    {
+        if (!_settings.Actions.TryGetValue(name, out var action))
+            return Failure(id, "unknown_action", "Такого действия нет в настройках");
+        try
+        {
+            await Task.Run(() => _runner.Run(action));
+            return new { type = "result", id, ok = true };
+        }
+        catch (Exception e)
+        {
+            _log.LogError(e, "Action {Action} failed", name);
+            return Failure(id, "failed", e.Message);
+        }
+    }
+
+    private static object Failure(string id, string code, string message) =>
+        new { type = "result", id, ok = false, error = new { code, message } };
+
+    /// <summary>The only writer to the socket: queued messages, pings when idle, then the close frame.</summary>
+    private static async Task WriteAsync(WebSocket socket, Panel panel)
+    {
+        var ping = Serialize(new { type = "ping" });
+        try
+        {
+            while (true)
+            {
+                var (message, close) = await panel.NextAsync(PingInterval);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(panel.Cut);
+                timeout.CancelAfter(SendTimeout);
+                if (close is { } reason)
+                {
+                    await socket.CloseOutputAsync(reason.Status, reason.Text, timeout.Token);
+                    panel.CutOff(CloseTimeout);
+                    return;
+                }
+                await socket.SendAsync(message ?? ping, WebSocketMessageType.Text, true, timeout.Token);
+            }
+        }
+        catch (Exception e) when (e is WebSocketException or OperationCanceledException)
+        {
+            panel.CutOff(TimeSpan.Zero);
+        }
+    }
+
+    private void DropAll()
+    {
+        lock (_gate)
+            foreach (var panel in _panels) panel.Close(NotPaired, "revoked");
+    }
+
+    /// <summary>Returns the next message, or null when the panel closed the connection.</summary>
+    private static async Task<JsonObject?> ReceiveAsync(WebSocket socket, CancellationToken stop)
+    {
+        var buffer = new byte[MaxMessageBytes];
+        var length = 0;
+        while (true)
+        {
+            var part = await socket.ReceiveAsync(buffer.AsMemory(length), stop);
+            if (part.MessageType == WebSocketMessageType.Close) return null;
+            if (part.MessageType != WebSocketMessageType.Text) throw new BadMessageException("text expected");
+            length += part.Count;
+            if (part.EndOfMessage) break;
+            if (length == buffer.Length) throw new BadMessageException("message is too long");
+        }
+        try
+        {
+            return JsonNode.Parse(buffer.AsSpan(0, length), documentOptions: new() { AllowDuplicateProperties = false })
+                as JsonObject ?? throw new BadMessageException("object expected");
+        }
+        catch (JsonException)
+        {
+            throw new BadMessageException("invalid JSON");
+        }
+    }
+
+    private static string Text(JsonObject message, string field) =>
+        message[field] is JsonValue value && value.TryGetValue(out string? text)
+            ? text
+            : throw new BadMessageException($"{field} expected");
+
+    private static byte[] Serialize(object message) => JsonSerializer.SerializeToUtf8Bytes(message, Json);
+
+    private sealed class BadMessageException(string message) : Exception(message);
+
+    private readonly record struct CloseReason(WebSocketCloseStatus Status, string Text);
+
+    /// <summary>One connected panel: its outgoing queue and its off switch.</summary>
+    private sealed class Panel(CancellationToken stop) : IDisposable
+    {
+        private readonly Channel<byte[]> _outgoing = Channel.CreateBounded<byte[]>(64);
+        private readonly CancellationTokenSource _cut = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        private CloseReason _reason;
+
+        /// <summary>Cancelled when the connection must end now, without a close frame.</summary>
+        public CancellationToken Cut => _cut.Token;
+        public bool Closed => _outgoing.Reader.Completion.IsCompleted;
+
+        /// <summary>Never blocks. A panel too slow to keep up is cut off; it reconnects and gets a full snapshot.</summary>
+        public void Send(byte[] message)
+        {
+            if (!_outgoing.Writer.TryWrite(message) && !Closed) CutOff(TimeSpan.Zero);
+        }
+
+        /// <summary>Closes politely after the queued messages. Only the first reason counts.</summary>
+        public void Close(WebSocketCloseStatus status, string text)
+        {
+            lock (_outgoing)
+            {
+                if (_reason != default) return;
+                _reason = new(status, text);
+                _outgoing.Writer.Complete();
+            }
+        }
+
+        /// <summary>Returns a message, or why to close, or neither if nothing came in time.</summary>
+        public async Task<(byte[]? Message, CloseReason? Close)> NextAsync(TimeSpan patience)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cut);
+            timeout.CancelAfter(patience);
+            try { return (await _outgoing.Reader.ReadAsync(timeout.Token), null); }
+            catch (ChannelClosedException) { return (null, _reason); }
+            catch (OperationCanceledException) when (!Cut.IsCancellationRequested) { return (null, null); }
+        }
+
+        public void CutOff(TimeSpan delay) => _cut.CancelAfter(delay);
+
+        public void Dispose() => _cut.Dispose();
+    }
+}

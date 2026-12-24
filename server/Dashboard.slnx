@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Dashboard.App/Dashboard.App.csproj" />
+  <Project Path="Dashboard.Core/Dashboard.Core.csproj" />
+  <Project Path="Dashboard.DevHost/Dashboard.DevHost.csproj" />
+  <Project Path="Dashboard.Tests/Dashboard.Tests.csproj" />
+</Solution>
