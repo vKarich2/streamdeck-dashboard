@@ -6,14 +6,24 @@
     client: PanelClient;
     /** The PC finds the city by itself now. */
     auto: boolean;
+    /** The PC is not sure about the place. */
+    rough: boolean;
     close: () => void;
     show: (message: string, ok?: boolean) => void;
   }
-  let { client, auto, close, show }: Props = $props();
+  let { client, auto, rough, close, show }: Props = $props();
   let query = $state('');
   let busy = $state(false);
   let found = $state.raw<City[] | null>(null);
-  let hint = $state('Введи название. Или пусть компьютер определяет город сам: так погода сменится и в поездке.');
+  let answer = $state('');
+  const hint = $derived(
+    answer ||
+      (found
+        ? ''
+        : auto && rough
+          ? 'Компьютер знает место только примерно и может ошибиться на сотни километров. Так бывает, когда интернет раздаёт телефон. Найди свой город.'
+          : 'Введи название. Или пусть компьютер определяет город сам: так погода сменится и в поездке.')
+  );
 
   async function search(event: Event) {
     event.preventDefault();
@@ -24,7 +34,7 @@
     const result = await client.searchCity(query.trim());
     busy = false;
     found = result.ok ? (result.cities ?? []).slice(0, 4) : null;
-    hint = !result.ok ? result.message : found?.length ? '' : 'Такого города не нашлось. Проверь название.';
+    answer = !result.ok ? result.message : found?.length ? '' : 'Такого города не нашлось. Проверь название.';
   }
 
   async function choose(city: City | null) {

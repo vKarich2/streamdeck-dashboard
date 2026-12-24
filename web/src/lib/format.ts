@@ -40,7 +40,7 @@ export function readWeather(weather: PcState['weather']): { icon: IconName | nul
     icon: weather?.temp == null ? null : (weatherIcons[weather.icon ?? ''] ?? 'cloud'),
     temp: weather?.temp == null ? dash : degrees(weather.temp),
     text: !weather ? 'Нет данных' : weather.text + (weather.nightTemp == null ? '' : `, ночью ${degrees(weather.nightTemp)}`),
-    city: weather?.city ?? (weather?.auto === false ? '' : 'Город не определён')
+    city: weather?.city ? (weather.rough ? `Примерно: ${weather.city}` : weather.city) : weather?.auto === false ? '' : 'Город не определён'
   };
 }
 

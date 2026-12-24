@@ -3,15 +3,19 @@ using Microsoft.Extensions.Logging;
 
 namespace Dashboard.Core;
 
+/// <summary>Where the PC is. Rough means the real place may be in another city, even far away.</summary>
+public readonly record struct Place(double Lat, double Lon, bool Rough);
+
 /// <summary>Finds out where this PC is.</summary>
 public interface ILocator
 {
     /// <summary>Returns null when the system does not know or does not tell.</summary>
-    Task<(double Lat, double Lon)?> LocateAsync(CancellationToken stop);
+    Task<Place?> LocateAsync(CancellationToken stop);
 }
 
 /// <summary>The "weather" topic. Without a Temp, Text says what is wrong.</summary>
-public sealed record WeatherState(double? Temp, string Text, double? NightTemp, string? Icon, string? City, bool Auto);
+public sealed record WeatherState(
+    double? Temp, string Text, double? NightTemp, string? Icon, string? City, bool Auto, bool Rough = false);
 
 /// <summary>Keeps the weather fresh for the chosen city or, if none is chosen, for where the PC is.</summary>
 public sealed class WeatherService
@@ -72,27 +76,32 @@ public sealed class WeatherService
     {
         var auto = chosen is null;
         var city = chosen;
+        var rough = false;
         try
         {
-            city ??= await FindAsync(log, stop);
-            if (city is null) return new(null, "Выбери город", null, null, null, auto);
+            if (city is null)
+            {
+                if (await _locator.LocateAsync(stop) is not { } place) return new(null, "Выбери город", null, null, null, auto);
+                rough = place.Rough;
+                city = await FindAsync(place, log, stop);
+            }
             var forecast = await _api.ForecastAsync(city.Lat, city.Lon, stop);
             var (text, icon) = Describe(forecast.Code, forecast.IsDay);
-            return new(forecast.Temp, text, forecast.NightTemp, icon, NameOf(city), auto);
+            return new(forecast.Temp, text, forecast.NightTemp, icon, NameOf(city), auto, rough);
         }
         catch (Exception e) when (IsServiceFailure(e, stop))
         {
             log.LogWarning("Weather is unavailable: {Reason}", e.Message);
-            return new(null, "Прогноз недоступен", null, null, city is null ? null : NameOf(city), auto);
+            return new(null, "Прогноз недоступен", null, null, city is null ? null : NameOf(city), auto, rough);
         }
     }
 
     private static string? NameOf(City city) => city.Name.Length > 0 ? city.Name : null;
 
-    /// <summary>Where the PC is. A place without a known name gets an empty one and still has weather.</summary>
-    private async Task<City?> FindAsync(ILogger log, CancellationToken stop)
+    /// <summary>A place without a known name gets an empty one and still has weather.</summary>
+    private async Task<City> FindAsync(Place place, ILogger log, CancellationToken stop)
     {
-        if (await _locator.LocateAsync(stop) is not var (lat, lon)) return null;
+        var (lat, lon, _) = place;
         // Asking for the name again only after a move of some 5 km keeps to Nominatim's usage policy.
         if (_lastFound is { } last && Math.Abs(last.Lat - lat) < 0.05 && Math.Abs(last.Lon - lon) < 0.05) return last;
         try

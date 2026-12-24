@@ -124,7 +124,7 @@ Content-Type: application/json
 | `system` | `{cpuPercent, cpuTemp, gpuPercent, gpuTemp, ramUsedGb, ramTotalGb}` | позже |
 | `volumes` | `[{id, name, level}]`, `level` 0–100 | позже |
 | `mic` | `{on}` | позже |
-| `weather` | `{temp, text, nightTemp, icon, city, auto}`, градусы Цельсия | есть |
+| `weather` | `{temp, text, nightTemp, icon, city, auto, rough}`, градусы Цельсия | есть |
 
 Позиция трека сейчас, если `playing`: `positionSec + (nowMs − positionAtMs) / 1000`, где `nowMs` это текущее время по часам ПК. На паузе просто `positionSec`. `positionSec`, `durationSec` и `positionAtMs` бывают `null`: не каждый плеер их сообщает.
 
@@ -137,6 +137,7 @@ Content-Type: application/json
 - `nightTemp`: минимум текущей ночи, а днём ближайшей (с 21:00 до 6:59).
 - `icon`: `sun`, `moon`, `cloud-sun`, `cloud-moon`, `cloud`, `fog`, `rain`, `snow`, `storm`. Незнакомую показывать как `cloud`.
 - `city`: название или `null`, если его не удалось узнать. `auto: true`: место определяет компьютер, `false`: город выбран вручную.
+- `rough: true`: место приблизительное, настоящий город может быть другим. Панель пишет «Примерно: …».
 
 Темы «позже» уже можно рисовать: формат закреплён, до появления данных темы просто нет в `state`.
 
