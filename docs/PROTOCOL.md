@@ -118,6 +118,7 @@ Content-Type: application/json
 | Тема | Значение | В сервере |
 | --- | --- | --- |
 | `media` | `{title, artist, playing, positionSec, durationSec, positionAtMs, source}` | есть |
+| `cover` | обложка трека из `media`: строка `data:image/jpeg;base64,…`, квадрат 168×168. `null`: обложки нет | есть |
 | `volume` | `{level, muted}`: общая громкость ПК, `level` 0–100. `null`: нет устройства вывода звука | есть |
 | `activeApp` | `{name}` | позже |
 | `system` | `{cpuPercent, cpuTemp, gpuPercent, gpuTemp, ramUsedGb, ramTotalGb}` | позже |
@@ -128,6 +129,8 @@ Content-Type: application/json
 Позиция трека сейчас, если `playing`: `positionSec + (nowMs − positionAtMs) / 1000`, где `nowMs` это текущее время по часам ПК. На паузе просто `positionSec`. `positionSec`, `durationSec` и `positionAtMs` бывают `null`: не каждый плеер их сообщает.
 
 `source`: `pc` или `phone` (iPhone по Bluetooth). Показывается то, что играет, компьютер важнее. Если на паузе оба, остаётся показанный последним. Действия `media.*` управляют показанным источником.
+
+`cover` идёт отдельной темой, чтобы не пересылать картинку при каждой перемотке. Она может прийти чуть позже нового трека: плеер сообщает её не сразу. Адрес из интернета сервер не присылает, для `phone` обложки нет.
 
 Погода:
 - `temp: null` значит, что прогноза нет. `text` тогда говорит почему: «Выбери город» или «Прогноз недоступен».

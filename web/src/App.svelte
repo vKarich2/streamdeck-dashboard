@@ -263,7 +263,7 @@
     {/if}
   </main>
 
-  <Player media={pc.media} volume={pc.volume} {setLevel} pcNow={now.getTime() + link.clockOffset} {can} {run} />
+  <Player media={pc.media} cover={pc.cover} volume={pc.volume} {setLevel} pcNow={now.getTime() + link.clockOffset} {can} {run} />
 
   <section class="box computer bg-yellow">
     <h2 class="small-title">Компьютер</h2>

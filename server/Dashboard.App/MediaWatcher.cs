@@ -1,5 +1,6 @@
 using Dashboard.Core;
 using Windows.Media.Control;
+using Windows.Storage.Streams;
 
 namespace Dashboard.App;
 
@@ -9,35 +10,42 @@ internal static class MediaWatcher
     // shortcut: polls once a second, switch to session events if the delay is ever noticeable.
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
 
+    /// <param name="Picture">The cover as the player gave it, not read yet.</param>
+    private sealed record Track(MediaState Media, IRandomAccessStreamReference? Picture);
+
     public static async Task RunAsync(PanelHub hub, Phone phone, CancellationToken stop)
     {
         using var timer = new PeriodicTimer(Interval);
         string? shown = null;
+        var covers = new CoverReader();
         try
         {
             do
             {
-                var media = MediaState.Pick(await ReadAsync(), phone.Read(), shown);
+                var pc = await ReadAsync();
+                var media = MediaState.Pick(pc?.Media, phone.Read(), shown);
                 shown = media?.Source;
                 phone.Shown = shown == MediaState.Phone;
                 hub.SetState("media", media);
+                // An iPhone does not send covers over Bluetooth.
+                hub.SetState("cover", shown == MediaState.Pc ? await covers.ReadAsync(pc?.Picture) : null);
             } while (await timer.WaitForNextTickAsync(stop));
         }
         catch (OperationCanceledException) { }
     }
 
-    private static async Task<MediaState?> ReadAsync()
+    private static async Task<Track?> ReadAsync()
     {
         try
         {
             var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-            MediaState? paused = null;
+            Track? paused = null;
             // The current one goes first: it wins when several are alike.
             foreach (var session in new[] { manager.GetCurrentSession() }.Concat(manager.GetSessions()))
             {
-                if (session is null || await ReadAsync(session) is not { } media) continue;
-                if (media.Playing) return media;
-                paused ??= media;
+                if (session is null || await ReadAsync(session) is not { } track) continue;
+                if (track.Media.Playing) return track;
+                paused ??= track;
             }
             return paused;
         }
@@ -49,7 +57,7 @@ internal static class MediaWatcher
     }
 
     /// <summary>Returns null for a session without a track. Chrome keeps one while Spotify there plays on another device.</summary>
-    private static async Task<MediaState?> ReadAsync(GlobalSystemMediaTransportControlsSession session)
+    private static async Task<Track?> ReadAsync(GlobalSystemMediaTransportControlsSession session)
     {
         try
         {
@@ -61,10 +69,10 @@ internal static class MediaWatcher
             var timed = timeline.EndTime > TimeSpan.Zero;
             // Some players leave this at its zero, year 1601: counting from it would show every track as finished.
             var updated = timeline.LastUpdatedTime;
-            return new MediaState(track.Title, track.Artist, playing,
+            return new Track(new MediaState(track.Title, track.Artist, playing,
                 timed ? timeline.Position.TotalSeconds : null,
                 timed ? timeline.EndTime.TotalSeconds : null,
-                timed && updated > DateTimeOffset.UnixEpoch ? updated.ToUnixTimeMilliseconds() : null);
+                timed && updated > DateTimeOffset.UnixEpoch ? updated.ToUnixTimeMilliseconds() : null), track.Thumbnail);
         }
         catch (Exception)
         {

@@ -11,6 +11,8 @@ const names: Record<string, string> = {
   'pc.lock': 'блокировка'
 };
 
+const cover = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84"><path fill="#FF5C5C" d="M0 0h84v84H0z"/><circle cx="42" cy="42" r="30" fill="#050E18"/><circle cx="42" cy="42" r="11" fill="#F9DB1F"/></svg>')}`;
+
 /** Made-up data and commands that do nothing on the PC. Opened with ?demo. */
 export function createDemoClient(): PanelClient {
   let listener: (snapshot: Snapshot) => void = () => {};
@@ -20,6 +22,7 @@ export function createDemoClient(): PanelClient {
     clockOffset: 0,
     state: {
       media: { title: 'Название трека', artist: 'Исполнитель', playing: true, positionSec: 134, durationSec: 228, positionAtMs: Date.now(), source: 'pc' },
+      cover,
       volume: { level: 64, muted: false },
       system: { cpuPercent: 48, cpuTemp: 61, gpuPercent: 32, gpuTemp: 54, ramUsedGb: 11.2, ramTotalGb: 32 },
       volumes: [

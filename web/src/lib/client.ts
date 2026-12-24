@@ -3,6 +3,8 @@ type Maybe<T> = T | null | undefined;
 
 export interface PcState {
   media?: Maybe<{ title?: Maybe<string>; artist?: Maybe<string>; playing?: boolean; positionSec?: Maybe<number>; durationSec?: Maybe<number>; positionAtMs?: Maybe<number>; source?: string }>;
+  /** A data URL. */
+  cover?: Maybe<string>;
   volume?: Maybe<{ level: number; muted: boolean }>;
   activeApp?: Maybe<{ name: string }>;
   system?: Maybe<{ cpuPercent?: Maybe<number>; cpuTemp?: Maybe<number>; gpuPercent?: Maybe<number>; gpuTemp?: Maybe<number>; ramUsedGb?: Maybe<number>; ramTotalGb?: Maybe<number> }>;

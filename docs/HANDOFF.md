@@ -37,9 +37,11 @@ _Обновлено: 2026-12-24 20:29 UTC · ветка `claude/project-thread-t
 
 - **Сделано:** общая громкость ([SystemVolume.cs](../server/Dashboard.App/SystemVolume.cs), [Volume.svelte](../web/src/lib/Volume.svelte)), полоса хода трека, трек и управление iPhone по Bluetooth ([Phone.cs](../server/Dashboard.App/Phone.cs), разбор данных в [AppleMedia.cs](../server/Dashboard.Core/AppleMedia.cs)).
 - **Проверено:** тесты программы и панели; ползунок и выключение звука в Chromium с тестовым сервером, касанием и мышью.
-- **Не закончено:** настоящая громкость Windows, плеер и iPhone не проверены ([#23](https://github.com/vKarich2/streamdeck-dashboard/issues/23), [#24](https://github.com/vKarich2/streamdeck-dashboard/issues/24)).
+- **Обложка трека:** [CoverReader.cs](../server/Dashboard.App/CoverReader.cs) берёт её у Windows, [Player.svelte](../web/src/lib/Player.svelte) показывает вместо гор. На настоящем плеере ещё не проверена.
+- **Проверил Влад на ноутбуке:** трек с ноутбука и уровень громкости видны на панели.
+- **Не закончено:** изменение громкости ползунком, обложка и iPhone на ноутбуке не подтверждены ([#23](https://github.com/vKarich2/streamdeck-dashboard/issues/23), [#24](https://github.com/vKarich2/streamdeck-dashboard/issues/24)).
 - **iPhone, состояние на 2026-12-24:** три проверки на ноутбуке Влада не удались. iPhone сопряжён и временами соединён, но на запрос службы Apple Media Service Windows отвечает `Unreachable` (журнал `%APPDATA%\Dashboard\phone.log`). Закрыть «Связь с телефоном» после сопряжения не помогло. Не проверено: выключить её автозапуск и добавить iPhone заново, пока она закрыта.
-- **Следующий шаг:** Влад выбирает: ещё одна проверка Bluetooth, расширение Chrome для вкладки Spotify или пока без iPhone. Громкость и музыка компьютера от этого выбора не зависят.
+- **Следующий шаг:** Влад выбрал последнюю проверку Bluetooth: выключить автозапуск «Связи с телефоном» и добавить iPhone заново. Если не сработает, предложить расширение Chrome для вкладки Spotify или оставить без iPhone. Музыка компьютера от этого не зависит.
 - **Важно знать:** у Влада iPhone 18 Pro без Spotify Premium. Источник трека выбирает `MediaState.Pick`: что играет, то и показано, компьютер важнее. Кнопки `media.*` идут на телефон, только пока показан его трек.
 
 ## Дизайн

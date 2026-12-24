@@ -163,6 +163,10 @@ nav.box { left: -6px; top: 88px; width: 170px; height: 560px; background: var(--
 /* Right column */
 .player { left: 798px; top: 88px; width: 206px; height: 236px; padding: 9px 10px 0; }
 .cover { display: block; margin: 6px 0 5px; border: 2.5px solid var(--line); border-radius: 7px; background: #57b8ff; }
+.record { display: flex; align-items: center; height: 84px; margin-top: 3px; }
+.record-cover { flex: none; width: 84px; height: 84px; border: 2.5px solid var(--line); border-radius: 7px; background: var(--rule); object-fit: cover; }
+.record-text { flex: 1 1 0; min-width: 0; margin-left: 9px; }
+.record-title { display: -webkit-box; max-height: 36px; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 18px; word-wrap: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .track-title { font-size: 15px; font-weight: 600; }
 .track-note { font-size: 13px; }
 .progress { height: 6px; margin-top: 5px; border-radius: 3px; background: var(--rule); overflow: hidden; }
