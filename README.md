@@ -12,6 +12,7 @@
 | [PROTOCOL.md](docs/PROTOCOL.md) | Как панель и программа на ПК обмениваются данными |
 | [server/README.md](server/README.md) | Программа на ПК: устройство, запуск, настройки, ограничения |
 | [CHANGELOG.md](docs/CHANGELOG.md) | История версий и изменений |
+| [TICKETS.md](docs/TICKETS.md) | Как ведём тикеты и приоритеты в GitHub Issues |
 
 ## Устройства
 - Компьютер: Windows 11.
@@ -28,6 +29,7 @@
 - `/handoff`: записать текущее состояние работы в документацию, сделать коммит и pull request. Можно добавить, что отметить: `/handoff не забудь про Safari 12`. Устройство: [SKILL.md](.claude/skills/handoff/SKILL.md).
 
 ## Правила
+- Работа ведётся по [тикетам](https://github.com/vKarich2/streamdeck-dashboard/issues), порядок описан в [TICKETS.md](docs/TICKETS.md).
 - Каждое заметное изменение попадает в [CHANGELOG.md](docs/CHANGELOG.md), каждое решение в [DECISIONS.md](docs/DECISIONS.md).
 - Версии: MAJOR.MINOR.PATCH. До первого рабочего приложения версия 0.x: новый вариант дизайна или новая функция повышает MINOR, исправление повышает PATCH.
 - Коммиты только на английском, по Conventional Commits, например `feat(deck): add volume mixer`.
