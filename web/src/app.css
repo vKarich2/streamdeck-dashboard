@@ -181,10 +181,13 @@ nav.box { left: -6px; top: 88px; width: 170px; height: 560px; background: var(--
 .computer h2 { margin-bottom: 4px; }
 .tool { display: flex; align-items: center; width: 100%; height: 47px; font-size: 15px; font-weight: 600; line-height: 1.15; }
 .ink-box.tool-icon { flex: none; width: 41px; height: 41px; margin-right: 11px; }
-.weather { left: 798px; top: 540px; width: 206px; height: 108px; padding: 10px 12px; background: var(--blue); }
-.weather-temp { font: 900 60px/0.95 var(--display); letter-spacing: -1px; }
-.weather-text { margin-top: 3px; font-weight: 600; }
-.weather-icon { position: absolute; right: 10px; top: 10px; }
+.weather.key { position: absolute; left: 798px; top: 540px; width: 206px; height: 108px; }
+.weather-face { padding: 9px 12px; }
+.weather-temp { display: block; font: 900 50px/0.95 var(--display); letter-spacing: -1px; }
+.weather-text { display: block; margin-top: 1px; font-weight: 600; }
+.weather-city { display: flex; align-items: center; margin-top: 2px; font-size: 13px; font-weight: 500; }
+.weather-city .icon { margin: 0 3px 0 -2px; }
+.weather-icon { position: absolute; right: 10px; top: 8px; }
 
 /* Timer */
 .focus { left: 14px; top: 664px; display: flex; align-items: center; width: 990px; height: 84px; padding: 0 18px; background: var(--red); }
@@ -202,6 +205,22 @@ nav.box { left: -6px; top: 88px; width: 170px; height: 560px; background: var(--
 .pairing .key { width: 220px; height: 72px; }
 .pairing .key-face { display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
 .pairing .pairing-error { margin-top: 12px; font-weight: 700; }
+
+/* City for the weather. In the same place as pairing, for the same reason. */
+.city { left: 184px; top: 88px; width: 600px; height: 284px; padding: 14px 18px; }
+.city-head { display: flex; align-items: center; justify-content: space-between; }
+.city h2 { font: italic 900 36px/0.95 var(--display); }
+.city-row { display: flex; margin-top: 10px; }
+.city input { flex: 1 1 0; min-width: 0; height: 50px; margin: 0 14px 0 0; padding: 0 14px; border: 2.5px solid var(--line); border-radius: 10px; background: var(--page); color: var(--text); font: 600 18px/1.2 'Golos Text Variable', Arial, sans-serif; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+.city-row .key { flex: none; width: 116px; height: 50px; }
+.city-row .key.wide { width: 184px; margin-left: 14px; }
+.city .key-face { display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
+.city-found { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 8px 14px; margin-top: 18px; }
+.city-found button { height: 46px; min-width: 0; padding: 0 12px; border: 2.5px solid var(--line); border-radius: 8px; background: var(--page); font-size: 13px; }
+.city-found button span { display: block; }
+.city-found b { font-size: 15px; font-weight: 600; }
+.city p { margin-top: 18px; font-size: 15px; line-height: 1.4; }
+.city .city-credit { position: absolute; left: 18px; bottom: 8px; margin: 0; font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
   .key-face, .press, .tab, .knob { transition: none; }

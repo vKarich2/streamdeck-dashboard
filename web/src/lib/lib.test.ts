@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { chartPath, plot } from './chart';
-import { degrees, minutesSeconds, readStat, trackPosition } from './format';
+import { degrees, minutesSeconds, readStat, readWeather, trackPosition } from './format';
 import { latestOnly, levelAt } from './volume';
 import { newTimer, pause, secondsLeft, start } from './timer';
 
@@ -61,4 +61,12 @@ test('while the PC is busy only the newest volume waits', async () => {
   await Promise.resolve();
   push(4);
   expect(sent).toEqual([1, 3, 4]);
+});
+
+test('weather shows a dash and the reason when there is no temperature', () => {
+  expect(readWeather(undefined)).toEqual({ icon: null, temp: '–', text: 'Нет данных', city: 'Город не определён' });
+  expect(readWeather({ temp: null, text: 'Выбери город', auto: true })).toMatchObject({ icon: null, temp: '–', text: 'Выбери город' });
+  expect(readWeather({ temp: -3.4, text: 'Снег', nightTemp: -7, icon: 'snow', city: 'Казань', auto: false })).toEqual({
+    icon: 'snowflake', temp: '−3°', text: 'Снег, ночью −7°', city: 'Казань'
+  });
 });

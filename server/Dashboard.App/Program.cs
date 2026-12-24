@@ -23,25 +23,26 @@ internal static class Program
             var settings = Settings.Load(folder);
             var pairing = new Pairing(folder);
             var phone = new Phone();
-            var app = DashboardServer.Build(settings, pairing, new WindowsActionRunner(phone),
+            var weather = new WeatherService(folder, new WeatherApi(WeatherApi.CreateHttp()), new WindowsLocator());
+            var app = DashboardServer.Build(settings, pairing, new WindowsActionRunner(phone), weather,
                 Path.Combine(AppContext.BaseDirectory, "wwwroot"));
 
             // Task.Run keeps continuations off the UI thread, so waiting here cannot deadlock.
             Task.Run(() => app.StartAsync()).GetAwaiter().GetResult();
             using var stop = new CancellationTokenSource();
             var hub = app.Services.GetRequiredService<PanelHub>();
-            var media = Task.Run(() => MediaWatcher.RunAsync(hub, phone, stop.Token));
-            var following = Task.Run(() => phone.RunAsync(stop.Token));
-            var volume = Task.Run(() => VolumeWatcher.RunAsync(hub, stop.Token));
+            var watching = Task.WhenAll(
+                Task.Run(() => MediaWatcher.RunAsync(hub, phone, stop.Token)),
+                Task.Run(() => phone.RunAsync(stop.Token)),
+                Task.Run(() => VolumeWatcher.RunAsync(hub, stop.Token)),
+                Task.Run(() => weather.RunAsync(state => hub.SetState("weather", state), app.Logger, stop.Token)));
 
             using (var tray = new Tray(settings, pairing, folder)) Application.Run(tray);
 
             stop.Cancel();
             Task.Run(async () =>
             {
-                await media;
-                await following;
-                await volume;
+                await watching;
                 await app.DisposeAsync();
             }).GetAwaiter().GetResult();
         }

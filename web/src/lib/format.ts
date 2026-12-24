@@ -23,6 +23,27 @@ export function trackPosition(media: NonNullable<PcState['media']>, pcNow: numbe
   return Math.max(0, Math.min(media.positionSec + passed, media.durationSec ?? Infinity));
 }
 
+const weatherIcons: Record<string, IconName> = {
+  sun: 'sun',
+  moon: 'moon',
+  'cloud-sun': 'cloud-sun',
+  'cloud-moon': 'cloud-moon',
+  cloud: 'cloud',
+  fog: 'cloud-fog',
+  rain: 'cloud-rain',
+  snow: 'snowflake',
+  storm: 'cloud-lightning'
+};
+
+export function readWeather(weather: PcState['weather']): { icon: IconName | null; temp: string; text: string; city: string } {
+  return {
+    icon: weather?.temp == null ? null : (weatherIcons[weather.icon ?? ''] ?? 'cloud'),
+    temp: weather?.temp == null ? dash : degrees(weather.temp),
+    text: !weather ? 'Нет данных' : weather.text + (weather.nightTemp == null ? '' : `, ночью ${degrees(weather.nightTemp)}`),
+    city: weather?.city ?? (weather?.auto === false ? '' : 'Город не определён')
+  };
+}
+
 export interface StatView {
   icon: IconName;
   label: string;

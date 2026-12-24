@@ -60,7 +60,11 @@ export function createSocketClient(): PanelClient {
     } else if (message.type === 'state') {
       set({ state: { ...snapshot.state, ...message.state } });
     } else if (message.type === 'result') {
-      waiting.get(message.id)?.({ ok: message.ok, message: message.ok ? 'Готово' : (message.error?.message ?? 'Не получилось') });
+      waiting.get(message.id)?.({
+        ok: message.ok,
+        message: message.ok ? 'Готово' : (message.error?.message ?? 'Не получилось'),
+        cities: message.cities
+      });
       waiting.delete(message.id);
     }
   }
@@ -81,11 +85,11 @@ export function createSocketClient(): PanelClient {
     current.onclose = (event) => drop(current, event.code);
   }
 
-  /** Sends a command and waits for the result with the same id. */
+  /** Sends a command and waits for its result. */
   function request(message: object): Promise<Result> {
     if (!socket || snapshot.status !== 'online') return Promise.resolve(OFFLINE);
     const id = String(++nextId);
-    socket.send(JSON.stringify({ id, ...message }));
+    socket.send(JSON.stringify({ ...message, id }));
     return new Promise((resolve) => {
       const timeout = window.setTimeout(() => {
         waiting.delete(id);
@@ -113,6 +117,8 @@ export function createSocketClient(): PanelClient {
     },
     run: (action) => request({ type: 'action', action }),
     setMasterVolume: (level) => request({ type: 'volume', target: 'master', level }),
+    searchCity: (query) => request({ type: 'searchCity', query }),
+    setCity: (city) => request({ type: 'setCity', city }),
     async pair(code) {
       try {
         const response = await fetch('/api/pair', {

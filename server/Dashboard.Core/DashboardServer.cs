@@ -15,7 +15,8 @@ public static class DashboardServer
     private sealed record PairRequest(string? Code);
 
     /// <param name="panelFolder">Built panel files. May be missing: then a stub page is served.</param>
-    public static WebApplication Build(Settings settings, Pairing pairing, IActionRunner runner, string panelFolder)
+    public static WebApplication Build(
+        Settings settings, Pairing pairing, IActionRunner runner, WeatherService weather, string panelFolder)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
         {
@@ -30,6 +31,7 @@ public static class DashboardServer
         builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton(pairing);
         builder.Services.AddSingleton(runner);
+        builder.Services.AddSingleton(weather);
         builder.Services.AddSingleton<PanelHub>();
 
         var app = builder.Build();
