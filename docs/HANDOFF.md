@@ -6,7 +6,7 @@
 _Обновлено: 2026-12-24 20:22 UTC_
 
 - **Где мы:** первая версия (панель и программа на ПК) собрана и запущена на ноутбуке Влада, ждёт его ревью. Весь код пока в открытых pull request, в `main` только документация и макет.
-- **Ждём от Влада:** замечания по первой версии ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5)), отзыв о сайт-плане, город для погоды ([#7](https://github.com/vKarich2/streamdeck-dashboard/issues/7)), слияние pull request.
+- **Ждём от Влада:** замечания по первой версии ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5)), отзыв о сайт-плане, слияние pull request.
 - **Влад в дороге, с ноутбуком.** iPad и домашний ПК проверяем, когда он вернётся ([#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6)).
 - **Очередь задач и приоритеты:** [GitHub Issues](https://github.com/vKarich2/streamdeck-dashboard/issues). Программы и кнопки ([#9](https://github.com/vKarich2/streamdeck-dashboard/issues/9)) Влад отложил: не спрашивать, пока сам не вернётся к теме.
 
@@ -25,8 +25,8 @@ _Обновлено: 2026-12-24 20:22 UTC · ветка `claude/project-thread-d
 
 - **Сделано:** основа на C# (.NET 10) в `server/`: трей, раздача панели, WebSocket, привязка по коду, действия из файла настроек, текущий трек. Устройство и запуск: [server/README.md](https://github.com/vKarich2/streamdeck-dashboard/blob/claude/project-thread-dwkvd8/server/README.md), формат обмена: [PROTOCOL.md](https://github.com/vKarich2/streamdeck-dashboard/blob/claude/project-thread-dwkvd8/docs/PROTOCOL.md).
 - **Проверено:** 43 теста; [сборка и запуск на Windows в GitHub Actions](https://github.com/vKarich2/streamdeck-dashboard/actions/runs/51659702908); привязка, трек и команда вместе с панелью в Chromium на тестовом сервере. На ноутбуке Влада программа запущена, панель открывается.
-- **Не закончено:** настоящие нажатия клавиш, трек из плеера, меню в трее и привязка iPad не проверены ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5), [#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6)). Нет погоды ([#7](https://github.com/vKarich2/streamdeck-dashboard/issues/7)), нагрузки ПК ([#11](https://github.com/vKarich2/streamdeck-dashboard/issues/11)), громкости по программам и микрофона ([#12](https://github.com/vKarich2/streamdeck-dashboard/issues/12)), активной программы ([#10](https://github.com/vKarich2/streamdeck-dashboard/issues/10)).
-- **Следующий шаг:** получить замечания Влада по первой версии и завести из них тикеты. Затем погода, когда он назовёт город.
+- **Не закончено:** настоящие нажатия клавиш, трек из плеера, меню в трее и привязка iPad не проверены ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5), [#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6)). Погода в работе ([#7](https://github.com/vKarich2/streamdeck-dashboard/issues/7)): город из геолокации, его можно сменить вручную, откуда брать местоположение, ещё проверяется. Нет нагрузки ПК ([#11](https://github.com/vKarich2/streamdeck-dashboard/issues/11)), громкости по программам и микрофона ([#12](https://github.com/vKarich2/streamdeck-dashboard/issues/12)), активной программы ([#10](https://github.com/vKarich2/streamdeck-dashboard/issues/10)).
+- **Следующий шаг:** получить замечания Влада по первой версии и завести из них тикеты.
 - **Важно знать:** на ноутбуке программа лежит в `D:\Work\streamdeck-dashboard\Dashboard-windows`, запуск через `Dashboard.exe`, .NET не нужен. Готовая сборка в GitHub Actions хранится до 2026-12-31. Адрес для планшета меняется вместе с сетью, новый показан в окне с кодом. Трафик не зашифрован, поэтому в чужой или открытой Wi-Fi сети программу закрывать. Формат обмена сначала менять в `PROTOCOL.md`, потом в коде.
 
 ## Панель
