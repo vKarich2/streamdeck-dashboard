@@ -1,0 +1,79 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-24T19:45:00Z"
+ },
+ "title": "Dashboard: дизайн панели",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1024,
+   "h": 768,
+   "title": "Главная",
+   "is_interactive": true
+  },
+  "Code.dc.html": {
+   "x": 1104,
+   "y": 0,
+   "w": 1024,
+   "h": 768,
+   "title": "Код",
+   "is_interactive": true
+  },
+  "Study.dc.html": {
+   "x": 2208,
+   "y": 0,
+   "w": 1024,
+   "h": 768,
+   "title": "Учёба",
+   "is_interactive": true
+  },
+  "Games.dc.html": {
+   "x": 0,
+   "y": 888,
+   "w": 1024,
+   "h": 768,
+   "title": "Игры",
+   "is_interactive": true
+  },
+  "Web.dc.html": {
+   "x": 1104,
+   "y": 888,
+   "w": 1024,
+   "h": 768,
+   "title": "Браузер",
+   "is_interactive": true
+  },
+  "Night.dc.html": {
+   "x": 2208,
+   "y": 888,
+   "w": 1024,
+   "h": 768,
+   "title": "Ночная тема",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Code.dc.html",
+  "Study.dc.html",
+  "Games.dc.html",
+  "Web.dc.html",
+  "Night.dc.html"
+ ],
+ "notes": {
+  "about": {
+   "x": 0,
+   "y": -360,
+   "w": 520,
+   "text": "Экран iPad Air 1 в горизонтальном положении, 1024×768. Кнопки нажимаются, режимы переключаются слева. Трек, погода, проекты и цифры здесь для примера."
+  }
+ },
+ "designSystems": []
+}
