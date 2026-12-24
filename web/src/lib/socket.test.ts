@@ -74,6 +74,17 @@ test('matches results to actions and reports errors', async () => {
   expect(await second).toEqual({ ok: false, message: 'Нет такого действия' });
 });
 
+test('searches and chooses a city', async () => {
+  const client = online();
+  const search = client.searchCity('Каз');
+  expect(last().sent[1]).toMatchObject({ type: 'searchCity', query: 'Каз' });
+  const city = { name: 'Казань', region: 'Татарстан', lat: 55.8, lon: 49.1 };
+  last().receive({ type: 'result', id: last().sent[1].id, ok: true, cities: [city] });
+  expect((await search).cities).toEqual([city]);
+  client.setCity(null);
+  expect(last().sent[2]).toMatchObject({ type: 'setCity', city: null });
+});
+
 test('a lost connection fails waiting actions, clears data and reconnects', async () => {
   const client = online();
   const action = client.run('pc.lock');

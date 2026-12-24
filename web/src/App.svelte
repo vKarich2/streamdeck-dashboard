@@ -2,9 +2,10 @@
   import { onMount } from 'svelte';
   import Card from './lib/Card.svelte';
   import Chart from './lib/Chart.svelte';
+  import CityPicker from './lib/CityPicker.svelte';
   import type { Result, Snapshot } from './lib/client';
   import { createDemoClient } from './lib/demo';
-  import { clock, dayMonth, degrees, minutesSeconds, readStat, weekday } from './lib/format';
+  import { clock, dayMonth, minutesSeconds, readStat, readWeather, weekday } from './lib/format';
   import Icon from './lib/Icon.svelte';
   import { icons } from './lib/icons';
   import { modes, quickButton, type Color, type ModeId, type Slot } from './lib/layout';
@@ -24,8 +25,10 @@
   let now = $state.raw(new Date());
   let timer = $state.raw(newTimer('focus', 25));
   let scale = $state(1);
+  let choosingCity = $state(false);
 
   const pc = $derived(link.state);
+  const weather = $derived(readWeather(pc.weather));
   const pcStatus = $derived.by(() => {
     if (link.status === 'demo') return 'Шаблон: данные для примера';
     if (link.status === 'online') return pc.activeApp?.name ?? 'Компьютер подключён';
@@ -165,6 +168,8 @@
   <main>
     {#if link.status === 'pairing'}
       <Pairing {client} />
+    {:else if choosingCity}
+      <CityPicker {client} auto={pc.weather?.auto ?? true} close={() => (choosingCity = false)} {show} />
     {:else}
       <section class="banner">
         <div class="banner-text">
@@ -268,11 +273,15 @@
     </button>
   </section>
 
-  <section class="box weather bg-blue" aria-label="Погода">
-    <div class="weather-temp">{pc.weather ? degrees(pc.weather.temp) : '–'}</div>
-    <div class="weather-text">{pc.weather ? pc.weather.text + (pc.weather.nightTemp == null ? '' : `, ночью ${degrees(pc.weather.nightTemp)}`) : 'Нет данных'}</div>
-    <span class="weather-icon"><Icon name="snowflake" size={52} /></span>
-  </section>
+  <button class="key weather" type="button" disabled={link.status !== 'online' && link.status !== 'demo'} aria-label="Погода: {weather.city}, {weather.temp}, {weather.text}. Сменить город" onclick={() => (choosingCity = !choosingCity)}>
+    <span class="key-shade"></span>
+    <span class="key-face weather-face bg-blue">
+      <span class="weather-temp">{weather.temp}</span>
+      <span class="cut weather-text">{weather.text}</span>
+      <span class="weather-city"><Icon name="map-pin" size={16} /><span class="cut">{weather.city}</span></span>
+      {#if weather.icon}<span class="weather-icon"><Icon name={weather.icon} size={48} /></span>{/if}
+    </span>
+  </button>
 
   <section class="box focus bg-red" aria-label="Таймер">
     <svg aria-hidden="true" width="66" height="66" viewBox="-50 -50 100 100"><polygon fill="#050E18" points={burst} /></svg>
