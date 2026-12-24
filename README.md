@@ -8,6 +8,7 @@
 | --- | --- |
 | [DECISIONS.md](docs/DECISIONS.md) | Принятые решения, причины и открытые вопросы |
 | [DESIGN.md](docs/DESIGN.md) | Раскладка, цвета, шрифты, поведение, ограничения iPad |
+| [SITEMAP.md](docs/SITEMAP.md) | Все экраны, что на них и как между ними переходить |
 | [CHANGELOG.md](docs/CHANGELOG.md) | История версий и изменений |
 
 ## Устройства
