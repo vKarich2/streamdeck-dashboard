@@ -31,8 +31,30 @@ internal static class MediaWatcher
         try
         {
             var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-            if (manager.GetCurrentSession() is not { } session) return null;
+            MediaState? paused = null;
+            // The current one goes first: it wins when several are alike.
+            foreach (var session in new[] { manager.GetCurrentSession() }.Concat(manager.GetSessions()))
+            {
+                if (session is null || await ReadAsync(session) is not { } media) continue;
+                if (media.Playing) return media;
+                paused ??= media;
+            }
+            return paused;
+        }
+        catch (Exception)
+        {
+            // Windows reports a player closing mid-call in many ways; the next tick reads the new state.
+            return null;
+        }
+    }
+
+    /// <summary>Returns null for a session without a track. Chrome keeps one while Spotify there plays on another device.</summary>
+    private static async Task<MediaState?> ReadAsync(GlobalSystemMediaTransportControlsSession session)
+    {
+        try
+        {
             var track = await session.TryGetMediaPropertiesAsync();
+            if (string.IsNullOrEmpty(track.Title) && string.IsNullOrEmpty(track.Artist)) return null;
             var timeline = session.GetTimelineProperties();
             var playing = session.GetPlaybackInfo().PlaybackStatus
                 == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
@@ -46,7 +68,7 @@ internal static class MediaWatcher
         }
         catch (Exception)
         {
-            // Windows reports a player closing mid-call in many ways; the next tick reads the new state.
+            // The player closed mid-call. Others may still be there.
             return null;
         }
     }

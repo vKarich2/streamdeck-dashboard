@@ -174,7 +174,7 @@ nav.box { left: -6px; top: 88px; width: 170px; height: 560px; background: var(--
 .ink-box.mute.silent { background: var(--red); color: var(--ink); }
 .volume-bar { position: relative; flex: 1 1 0; height: 42px; margin-left: 8px; padding-top: 9px; }
 .volume-bar .bar-track { height: 24px; margin: 0; }
-.volume-value { width: 32px; font: 900 24px/1 var(--display); text-align: right; font-variant-numeric: tabular-nums; }
+.volume-value { width: 38px; font: 900 24px/1 var(--display); text-align: right; font-variant-numeric: tabular-nums; }
 .bg-silent { background: var(--rule); }
 .ink-box.wide { width: 60px; }
 .computer { left: 798px; top: 338px; width: 206px; height: 188px; padding: 9px 10px 0; background: var(--yellow); }
