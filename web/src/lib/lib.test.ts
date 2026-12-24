@@ -18,6 +18,21 @@ test('chart keeps values above the scale inside the plot', () => {
   expect(chartPath([10], 90)).toBeNull();
 });
 
+test('short history sits at the right end of the chart, gaps stay empty', () => {
+  const path = chartPath([10, 20, null, 30, 40], 100, 61)!;
+  const step = (plot.right - plot.left) / 60;
+  expect(path.line.match(/M/g)).toHaveLength(2);
+  expect(path.line.indexOf(`M${plot.right - 4 * step} `)).toBe(0);
+  expect(path.peak).toMatchObject({ x: plot.right, value: 40 });
+  expect(chartPath([null, 10, null, 20], 100)).toBeNull();
+});
+
+test('a card names the load when the PC does not report the temperature', () => {
+  expect(readStat('cpuLoad', { system: { cpuPercent: 48, cpuTemp: 61 } }).note).toBe('температура 61°');
+  expect(readStat('cpuLoad', { system: { cpuPercent: 48, cpuTemp: null } }).note).toBe('загрузка');
+  expect(readStat('gpuLoad', { system: null }).note).toBe('нет данных');
+});
+
 test('missing data is a dash, zero is a value', () => {
   expect(readStat('cpuLoad', {}).value).toBe('–');
   expect(readStat('cpuLoad', { system: { cpuPercent: 0 } }).value).toBe('0%');

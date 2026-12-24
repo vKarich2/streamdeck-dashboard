@@ -47,6 +47,8 @@
     if (lower.source === 'focusWeek') return pc.focus?.weekHours ?? [];
     return pc.history?.[lower.source] ?? [];
   });
+  // Ten minutes, one point per 10 seconds.
+  const slots = $derived(lower.kind === 'chart' && lower.source === 'focusWeek' ? undefined : 61);
   const ticks = $derived.by(() => {
     const day = 86_400_000;
     const week = lower.kind === 'chart' && lower.source === 'focusWeek';
@@ -202,7 +204,7 @@
       <section class="box lower chart-box">
         <h2 class="chart-title">{lower.title}</h2>
         <div class="chart-period">{lower.period}</div>
-        <Chart title={lower.title} {values} max={lower.max} unit={lower.unit} {ticks} />
+        <Chart title={lower.title} {values} {slots} max={lower.max} unit={lower.unit} {ticks} />
         <div class="divider"></div>
         <div class="bars">
           {#if lower.side === 'mixer'}

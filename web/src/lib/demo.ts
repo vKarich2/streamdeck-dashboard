@@ -10,6 +10,14 @@ const names: Record<string, string> = {
   'pc.lock': 'блокировка'
 };
 
+/** Fills in the values between each pair, up to one point per 10 seconds as the PC sends. */
+const smooth = (rough: number[]) =>
+  rough.reduce<number[]>((all, to, i) => {
+    if (i === 0) return [to];
+    const from = rough[i - 1];
+    return all.concat([1, 2, 3, 4, 5].map((n) => Math.round(from + ((to - from) * n) / 5)));
+  }, []);
+
 /** Made-up data and commands that do nothing on the PC. Opened with ?demo. */
 export function createDemoClient(): PanelClient {
   let listener: (snapshot: Snapshot) => void = () => {};
@@ -30,8 +38,8 @@ export function createDemoClient(): PanelClient {
       weather: { temp: -3, text: 'Снег', nightTemp: -7 },
       fps: 144,
       history: {
-        cpuPercent: [22, 31, 47, 39, 45, 36, 49, 61, 52, 57, 74, 63, 48],
-        gpuTemp: [55, 58, 64, 69, 71, 70, 73, 75, 74, 76, 78, 66, 54]
+        cpuPercent: smooth([22, 31, 47, 39, 45, 36, 49, 61, 52, 57, 74, 63, 48]),
+        gpuTemp: smooth([55, 58, 64, 69, 71, 70, 73, 75, 74, 76, 78, 66, 54])
       },
       focus: {
         todayMinutes: 160,
