@@ -22,7 +22,7 @@ internal static class Program
             var folder = Settings.DefaultFolder;
             var settings = Settings.Load(folder);
             var pairing = new Pairing(folder);
-            var phone = new Phone();
+            var phone = new Phone(folder);
             var weather = new WeatherService(folder, new WeatherApi(WeatherApi.CreateHttp()), new WindowsLocator());
             var app = DashboardServer.Build(settings, pairing, new WindowsActionRunner(phone), weather,
                 Path.Combine(AppContext.BaseDirectory, "wwwroot"));

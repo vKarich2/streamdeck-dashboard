@@ -31,6 +31,8 @@ dotnet run --project server/Dashboard.App
 
 Работает только с iPhone: программа читает [Apple Media Service](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleMediaService_Reference/Introduction/Introduction.html). Трек Android-телефона Windows программам не отдаёт. С настоящим телефоном ещё не проверено.
 
+Если трек не появляется, ход подключения записан в `%APPDATA%\Dashboard\phone.log`. Файл начинается заново при каждом запуске, названий треков в нём нет.
+
 ## Настройки
 `%APPDATA%\Dashboard\settings.json`, открываются из меню в трее. После изменения перезапустить программу. Ошибка в файле показывается при запуске, сам файл программа не перезаписывает.
 
