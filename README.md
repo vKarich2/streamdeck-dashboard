@@ -9,6 +9,7 @@
 | [DECISIONS.md](docs/DECISIONS.md) | Принятые решения, причины и открытые вопросы |
 | [DESIGN.md](docs/DESIGN.md) | Раскладка, цвета, шрифты, поведение, ограничения iPad |
 | [CHANGELOG.md](docs/CHANGELOG.md) | История версий и изменений |
+| [TICKETS.md](docs/TICKETS.md) | Как ведём тикеты и приоритеты в GitHub Issues |
 
 ## Устройства
 - Компьютер: Windows 11.
@@ -21,6 +22,7 @@
 - Скиллы для Claude: в файлах проекта Dashboard на claude.ai, папка `skills/`. В репозиторий не входят, это сторонний код.
 
 ## Правила
+- Работа ведётся по [тикетам](https://github.com/vKarich2/streamdeck-dashboard/issues), порядок описан в [TICKETS.md](docs/TICKETS.md).
 - Каждое заметное изменение попадает в [CHANGELOG.md](docs/CHANGELOG.md), каждое решение в [DECISIONS.md](docs/DECISIONS.md).
 - Версии: MAJOR.MINOR.PATCH. До первого рабочего приложения версия 0.x: новый вариант дизайна или новая функция повышает MINOR, исправление повышает PATCH.
 - Коммиты только на английском, по Conventional Commits, например `feat(deck): add volume mixer`.
