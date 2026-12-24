@@ -31,6 +31,8 @@ dotnet run --project server/Dashboard.App
 
 Работает только с iPhone: программа читает [Apple Media Service](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleMediaService_Reference/Introduction/Introduction.html). Трек Android-телефона Windows программам не отдаёт. С настоящим телефоном ещё не проверено.
 
+«Связь с телефоном» (Smartphone-Link) должна быть закрыта, а её автозапуск выключен: по опыту [похожей программы](https://github.com/312arjun/iphone-companion), она не даёт удержать связь с iPhone. Если iPhone добавляли при работающей «Связи с телефоном», его нужно забыть на обоих устройствах и добавить снова.
+
 Если трек не появляется, ход подключения записан в `%APPDATA%\Dashboard\phone.log`. Файл начинается заново при каждом запуске, названий треков в нём нет.
 
 ## Настройки

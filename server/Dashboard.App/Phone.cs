@@ -15,7 +15,6 @@ internal sealed class Phone(string folder)
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan SearchInterval = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(5);
-    private static readonly Guid Beacon = new("6B0E6D4C-52C1-4E0B-9C39-0D6E3B6E7A11");
 
     private const int MaxLogBytes = 100_000;
 
@@ -86,43 +85,12 @@ internal sealed class Phone(string folder)
 
         while (device.DeviceInformation.Pairing.IsPaired)
         {
-            // An iPhone rarely lets itself be called, but it connects to a paired device it hears.
-            using (await CallAsync(stop))
+            while (!await TrySubscribeAsync(device, stop))
             {
-                while (!await TrySubscribeAsync(device, stop))
-                {
-                    if (!device.DeviceInformation.Pairing.IsPaired) return;
-                    await Task.Delay(RetryInterval, stop);
-                }
+                if (!device.DeviceInformation.Pairing.IsPaired) return;
+                await Task.Delay(RetryInterval, stop);
             }
             await ListenAsync(device, stop);
-        }
-    }
-
-    private sealed class Call(GattServiceProvider? provider) : IDisposable
-    {
-        public void Dispose() => provider?.StopAdvertising();
-    }
-
-    /// <summary>Announces this PC with an empty service, so that the phone can find it.</summary>
-    private async Task<Call> CallAsync(CancellationToken stop)
-    {
-        try
-        {
-            var created = await GattServiceProvider.CreateAsync(Beacon).AsTask(stop);
-            if (created.Error != BluetoothError.Success)
-            {
-                Log($"announcing: {created.Error}");
-                return new Call(null);
-            }
-            created.ServiceProvider.StartAdvertising(new() { IsConnectable = true, IsDiscoverable = false });
-            return new Call(created.ServiceProvider);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            // Not every adapter can do it. Calling the phone still may work.
-            Log($"announcing: 0x{e.HResult:X8} {e.Message}");
-            return new Call(null);
         }
     }
 
