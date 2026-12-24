@@ -59,4 +59,5 @@ test('weather shows a dash and the reason when there is no temperature', () => {
   expect(readWeather({ temp: -3.4, text: 'Снег', nightTemp: -7, icon: 'snow', city: 'Казань', auto: false })).toEqual({
     icon: 'snowflake', temp: '−3°', text: 'Снег, ночью −7°', city: 'Казань'
   });
+  expect(readWeather({ temp: 9, text: 'Ясно', city: 'Казань', auto: true, rough: true }).city).toBe('Примерно: Казань');
 });

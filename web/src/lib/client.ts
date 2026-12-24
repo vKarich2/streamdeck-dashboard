@@ -9,7 +9,7 @@ export interface PcState {
   mic?: Maybe<{ on: boolean }>;
   /** Last 10 minutes, one point per 10 seconds, oldest first. */
   history?: Maybe<{ cpuPercent: (number | null)[]; gpuTemp: (number | null)[] }>;
-  weather?: Maybe<{ temp?: Maybe<number>; text: string; nightTemp?: Maybe<number>; icon?: Maybe<string>; city?: Maybe<string>; auto?: boolean }>;
+  weather?: Maybe<{ temp?: Maybe<number>; text: string; nightTemp?: Maybe<number>; icon?: Maybe<string>; city?: Maybe<string>; auto?: boolean; rough?: boolean }>;
 
   // Not in the protocol yet, only the demo fills these.
   fps?: number;
