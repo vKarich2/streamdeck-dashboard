@@ -44,16 +44,6 @@ jobs:
       - name: Start the published app, ask it for a page and close its window
         shell: pwsh
         run: |
-          # Windows would cover the window with its question about location.
-          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location /v Value /d Deny /f
-          function Shot {
-            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
-            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
-            $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-            [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "SHOT$($args[0]):$_" }
-          }
           $app = Start-Process publish/Dashboard.exe -PassThru
           try {
             $page = Invoke-WebRequest http://localhost:8787 -MaximumRetryCount 15 -RetryIntervalSec 1
@@ -61,16 +51,24 @@ jobs:
             if ($page.Content -notmatch 'id="app"') { throw "the panel files are missing" }
             if (-not (Test-Path publish/extension/manifest.json)) { throw "the Chrome extension is missing" }
             $app.Refresh()
-            if (-not $app.MainWindowHandle) { throw "no window" }
+            if ($app.MainWindowHandle -eq 0) { throw "no window" }
+            # TEMP
             Start-Sleep 2
-            Shot 1
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2
+            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+            $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+            [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "SHOT:$_" }
+            # END
 
             $second = Start-Process publish/Dashboard.exe -PassThru
             if (-not $second.WaitForExit(10000)) { $second.Kill(); throw "a second copy keeps running" }
             if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
 
             # Closing the window must stop the server too.
-            [void]$app.CloseMainWindow()
+            if (-not $app.CloseMainWindow()) { throw "the window cannot be closed" }
             if (-not $app.WaitForExit(15000)) { throw "the app is still running after its window was closed" }
             if (Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue) { throw "the port is still open" }
 
@@ -79,9 +77,7 @@ jobs:
             [void](Invoke-WebRequest http://localhost:8787 -MaximumRetryCount 15 -RetryIntervalSec 1)
             Start-Sleep 2
             $app.Refresh()
-            Shot 2
-            "window: $($app.MainWindowHandle) '$($app.MainWindowTitle)'"
-            if ($app.MainWindowHandle) { throw "autostart shows a window" }
+            if ($app.MainWindowHandle -ne 0) { throw "autostart shows a window" }
           } finally { if (-not $app.HasExited) { $app.Kill() } }
 
       - uses: actions/upload-artifact@v4
