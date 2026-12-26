@@ -56,16 +56,21 @@ async function read(to) {
     const tabs = await chrome.tabs.query({ url: SPOTIFY });
     if (tabs.length === 0) return to.close();
     let player = null;
+    let problem = 'page not readable';
     for (const { id } of tabs) {
       player = await inTab(id, readPlayer);
-      if (!player) continue;
+      if (!player?.track) {
+        problem = player?.problem ?? problem;
+        player = null;
+        continue;
+      }
       if (tabId !== id) chrome.tabs.update(id, { autoDiscardable: false }); // Or Chrome unloads it to save memory.
       tabId = id;
       break;
     }
-    send(to, { type: 'track', track: player?.track ?? null });
+    send(to, player ? { type: 'track', track: player.track } : { type: 'track', track: null, problem });
     const url = player?.cover ?? null;
-    if (!player) show('?', 'В Spotify нет трека или страница изменилась');
+    if (!player) show('?', `В Spotify нет трека или страница изменилась (${problem})`);
     else show(coverProblem ? 'img' : '', coverProblem ? `Нет обложки: ${coverProblem}` : 'Dashboard: трек передаётся');
     if (url === coverUrl && Date.now() < coverRetryAt) return;
     if (url !== coverUrl) send(to, { type: 'cover', cover: null, problem: 'loading' });

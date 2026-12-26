@@ -34,6 +34,7 @@ public sealed class BrowserPlayer
     private volatile MediaState? _media;
     private volatile string? _cover;
     private volatile string? _problem;
+    private volatile string? _trackProblem;
     private volatile Channel<byte[]>? _commands;
 
     /// <summary>Whether the panel shows this track now, so its buttons must control the tab.</summary>
@@ -46,7 +47,7 @@ public sealed class BrowserPlayer
 
     /// <summary>For the log: the connection, the track and why there is no cover. Has no track names.</summary>
     public string Status => _commands is null ? "not connected"
-        : _media is null ? "connected, no track"
+        : _media is null ? $"connected, no track, {_trackProblem ?? "not asked yet"}"
         : _cover is not null ? "cover received"
         : $"no cover, {_problem ?? "not sent yet"}";
 
@@ -85,7 +86,7 @@ public sealed class BrowserPlayer
         {
             cut.Cancel();
             await writing;
-            (_commands, _media, _cover, _problem) = (null, null, null, null);
+            (_commands, _media, _cover, _problem, _trackProblem) = (null, null, null, null, null);
             Volatile.Write(ref _connected, 0);
         }
     }
@@ -135,6 +136,7 @@ public sealed class BrowserPlayer
         switch (message.Type)
         {
             case "track":
+                _trackProblem = Known(message.Problem);
                 Set(message.Track, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 break;
             case "cover":
@@ -142,12 +144,14 @@ public sealed class BrowserPlayer
                     && !(cover.StartsWith(CoverStart, StringComparison.Ordinal) && Base64.IsValid(cover.AsSpan(CoverStart.Length))))
                     throw new FormatException("cover must be a JPEG data URL");
                 _cover = message.Cover;
-                _problem = message.Problem is { Length: > MaxProblemLength } ? "unknown" : message.Problem;
+                _problem = Known(message.Problem);
                 break;
             default:
                 throw new FormatException("unknown type");
         }
     }
+
+    private static string? Known(string? problem) => problem is { Length: > MaxProblemLength } ? "unknown" : problem;
 
     private void Set(Track? track, long nowMs)
     {

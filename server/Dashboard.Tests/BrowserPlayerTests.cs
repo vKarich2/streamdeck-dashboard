@@ -97,6 +97,8 @@ public sealed class BrowserPlayerTests : IAsyncLifetime
         await SendTrackAsync(socket, 5);
         await SendAsync(socket, """{"type":"cover","cover":null,"problem":"HTTP 404"}""");
         await UntilAsync(() => _browser.Status == "no cover, HTTP 404");
+        await SendAsync(socket, """{"type":"track","track":null,"problem":"bar no"}""");
+        await UntilAsync(() => _browser.Status == "connected, no track, bar no");
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 // Runs inside the Spotify tab. Each function is sent there alone, so it must not use anything outside itself.
 // Spotify does not promise these data-testid names. If the track stops showing, check them first.
 
-/** Returns null when Spotify shows no track. */
+/** Without a track, `problem` tells which parts of the page were found. It must not hold any names. */
 export function readPlayer() {
   const byId = (id, root = document) => root.querySelector(`[data-testid="${id}"]`);
   const text = (element) => element?.textContent.trim() ?? '';
@@ -12,8 +12,11 @@ export function readPlayer() {
   const tab = document.title.split(' • ');
   const widget = byId('now-playing-widget');
   const links = widget ? [...widget.querySelectorAll('a[href*="/artist/"], a[href*="/show/"]')].map(text) : [];
-  const title = (widget && text(byId('context-item-info-title', widget) ?? byId('context-item-link', widget))) || (tab.length > 1 ? tab[0] : '');
-  if (!title) return null;
+  const title = (widget && text(byId('context-item-info-title', widget) ?? byId('context-item-link', widget) ?? widget.querySelector('a[href*="/track/"], a[href*="/episode/"]'))) || (tab.length > 1 ? tab[0] : '');
+  if (!title) {
+    const found = (element) => (element ? 'yes' : 'no');
+    return { track: null, cover: null, problem: `bar ${found(widget)}, button ${found(byId('control-button-playpause'))}, login ${found(byId('login-button'))}` };
+  }
   const artist = [...new Set(links.filter(Boolean))].join(', ') || text(widget && byId('context-item-info-subtitles', widget)) || (tab.length > 1 ? tab[1] : '');
 
   // The label is what a press will do, in the language of the page: English, German, Russian, Ukrainian.

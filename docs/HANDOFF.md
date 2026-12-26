@@ -33,15 +33,15 @@ _Обновлено: 2026-12-24 20:23 UTC · в `main` · pull request: [№2](h
 - **Важно знать:** стили только в общем `src/app.css`: стили внутри компонентов Svelte превращает в `:where()`, и Safari 12 их отбрасывает. `ResizeObserver` там тоже нет.
 
 ## Громкость и музыка
-_Обновлено: 2026-12-24 20:29 UTC · ветка `claude/project-thread-tlo9py` · pull request: [№25](https://github.com/vKarich2/streamdeck-dashboard/pull/25)_
+_Обновлено: 2026-12-26 20:00 UTC · ветка `claude/project-thread-tlo9py` · pull request: [№25](https://github.com/vKarich2/streamdeck-dashboard/pull/25)_
 
 - **Сделано:** общая громкость ([SystemVolume.cs](../server/Dashboard.App/SystemVolume.cs), [Volume.svelte](../web/src/lib/Volume.svelte)), полоса хода трека, трек и управление iPhone по Bluetooth ([Phone.cs](../server/Dashboard.App/Phone.cs), разбор данных в [AppleMedia.cs](../server/Dashboard.Core/AppleMedia.cs)).
 - **Проверено:** тесты программы и панели; ползунок и выключение звука в Chromium с тестовым сервером, касанием и мышью.
-- **Обложка трека:** [CoverReader.cs](../server/Dashboard.App/CoverReader.cs) берёт её у Windows, [Player.svelte](../web/src/lib/Player.svelte) показывает вместо гор. На настоящем плеере ещё не проверена.
+- **Обложка трека:** [CoverReader.cs](../server/Dashboard.App/CoverReader.cs) берёт её у Windows, [Player.svelte](../web/src/lib/Player.svelte) показывает вместо гор. На ноутбуке 2026-12-26 программа получила обложку от Windows и отдала панели (`media.log`).
 - **Проверил Влад на ноутбуке:** трек с ноутбука и уровень громкости видны на панели.
 - **Не закончено:** изменение громкости ползунком, обложка и iPhone на ноутбуке не подтверждены ([#23](https://github.com/vKarich2/streamdeck-dashboard/issues/23), [#24](https://github.com/vKarich2/streamdeck-dashboard/issues/24)).
 - **iPhone по Bluetooth:** четыре проверки на ноутбуке Влада не удались. Сначала служба Apple Media Service отвечала `Unreachable`, после нового сопряжения Windows назвала LE-часть телефона «4», и поиск по имени её пропускал. Поиск исправлен, на ноутбуке ещё не проверен. Больше не просить Влада заново добавлять iPhone.
-- **iPhone через Spotify:** расширение в [extension/](../extension/README.md), приём в [BrowserPlayer.cs](../server/Dashboard.Core/BrowserPlayer.cs). Проверено в Chromium на копии страницы (трек, обложка, кнопки), с настоящим Spotify ещё нет.
+- **iPhone через Spotify:** расширение в [extension/](../extension/README.md), приём в [BrowserPlayer.cs](../server/Dashboard.Core/BrowserPlayer.cs). Проверено в Chromium на копии страницы (трек, обложка, кнопки), на ноутбуке 2026-12-26 расширение подключилось, но трека на странице Spotify не нашло: там ничего не играло или страница другая, неизвестно. С версии 0.1.2 `media.log` пишет, какие части страницы найдены.
 - **Следующий шаг:** Влад ставит расширение и включает музыку на iPhone. Если Bluetooth так и не заработает, а расширение подойдёт, код Bluetooth можно удалить.
 - **Важно знать:** у Влада iPhone 18 Pro без Spotify Premium. Источник трека выбирает `MediaState.Pick`: что играет, то и показано, компьютер важнее. Кнопки `media.*` идут на телефон, только пока показан его трек.
 
