@@ -52,16 +52,6 @@ jobs:
             if (-not (Test-Path publish/extension/manifest.json)) { throw "the Chrome extension is missing" }
             $app.Refresh()
             if ($app.MainWindowHandle -eq 0) { throw "no window" }
-            # TEMP
-            Start-Sleep 2
-            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2
-            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
-            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
-            $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-            [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "SHOT:$_" }
-            # END
 
             $second = Start-Process publish/Dashboard.exe -PassThru
             if (-not $second.WaitForExit(10000)) { $second.Kill(); throw "a second copy keeps running" }
