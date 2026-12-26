@@ -7,10 +7,12 @@
 | Документ | Что внутри |
 | --- | --- |
 | [HANDOFF.md](docs/HANDOFF.md) | Текущее состояние и следующий шаг, читать первым |
+| [INSTALL.md](docs/INSTALL.md) | Установка на компьютер: скачать, запустить, привязать планшет |
 | [DECISIONS.md](docs/DECISIONS.md) | Принятые решения, причины и открытые вопросы |
 | [DESIGN.md](docs/DESIGN.md) | Раскладка, цвета, шрифты, поведение, ограничения iPad |
 | [PROTOCOL.md](docs/PROTOCOL.md) | Как панель и программа на ПК обмениваются данными |
 | [server/README.md](server/README.md) | Программа на ПК: устройство, запуск, настройки, ограничения |
+| [extension/README.md](extension/README.md) | Расширение Chrome: трек из вкладки Spotify, установка, ограничения |
 | [CHANGELOG.md](docs/CHANGELOG.md) | История версий и изменений |
 | [TICKETS.md](docs/TICKETS.md) | Как ведём тикеты и приоритеты в GitHub Issues |
 

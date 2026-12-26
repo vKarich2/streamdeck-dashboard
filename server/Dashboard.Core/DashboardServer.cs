@@ -16,7 +16,8 @@ public static class DashboardServer
 
     /// <param name="panelFolder">Built panel files. May be missing: then a stub page is served.</param>
     public static WebApplication Build(
-        Settings settings, Pairing pairing, IActionRunner runner, WeatherService weather, string panelFolder)
+        Settings settings, Pairing pairing, IActionRunner runner, WeatherService weather, BrowserPlayer browser,
+        string panelFolder)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
         {
@@ -57,6 +58,19 @@ public static class DashboardServer
             }
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
             await hub.ServeAsync(socket, lifetime.ApplicationStopping);
+        });
+
+        // For the Chrome extension on this PC. No token: only it can send this origin, web pages cannot.
+        app.Map("/browser", async (HttpContext context, IHostApplicationLifetime lifetime) =>
+        {
+            if (!context.WebSockets.IsWebSocketRequest || context.Request.Headers.Origin != BrowserPlayer.Origin
+                || context.Connection.RemoteIpAddress is not { } from || !IPAddress.IsLoopback(from))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+            using var socket = await context.WebSockets.AcceptWebSocketAsync();
+            await browser.ServeAsync(socket, lifetime.ApplicationStopping);
         });
 
         if (File.Exists(Path.Combine(panelFolder, "index.html")))

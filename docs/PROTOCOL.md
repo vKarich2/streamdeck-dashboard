@@ -41,7 +41,7 @@ Content-Type: application/json
   "v": 1,
   "nowMs": 1798142712353,
   "actions": [{"id": "media.playPause", "title": "Играть / пауза"}],
-  "state": {"media": {"title": "…", "artist": "…", "playing": true, "positionSec": 72.5, "durationSec": 228, "positionAtMs": 1798142700000}}
+  "state": {"media": {"title": "…", "artist": "…", "playing": true, "positionSec": 72.5, "durationSec": 228, "positionAtMs": 1798142700000, "source": "pc"}, "volume": {"level": 40, "muted": false}}
 }
 ```
 
@@ -76,9 +76,17 @@ Content-Type: application/json
 | `error.code` | Что значит |
 | --- | --- |
 | `unknown_action` | Такого действия нет в настройках |
+| `unknown_target` | Такого регулятора громкости нет |
 | `failed` | Действие есть, но не выполнилось. `message` можно показать |
 
 `ok: true` значит, что Windows приняла команду. Например, медиаклавиша отправлена, но плеер мог быть закрыт.
+
+### Общая громкость
+```json
+{"type":"volume","id":"43","target":"master","level":40}
+```
+
+`level`: целое от 0 до 100, другое значение закрывает соединение с кодом 4400. Уровень выше 0 заодно включает звук, как в Windows. Ответ `result`, новое значение придёт темой `volume`. Пока нет ответа, панель не шлёт следующую команду, а запоминает последнее положение пальца. Включить и выключить звук: действие `volume.mute`.
 
 ### Действия из настроек по умолчанию
 `media.playPause`, `media.next`, `media.previous`, `volume.up`, `volume.down`, `volume.mute`, `screen.screenshot`, `pc.lock`.
@@ -109,14 +117,26 @@ Content-Type: application/json
 
 | Тема | Значение | В сервере |
 | --- | --- | --- |
-| `media` | `{title, artist, playing, positionSec, durationSec, positionAtMs}` | есть |
+| `media` | `{title, artist, playing, positionSec, durationSec, positionAtMs, source}` | есть |
+| `cover` | обложка трека из `media`: строка `data:image/jpeg;base64,…`, квадрат 168×168. `null`: обложки нет | есть |
+| `volume` | `{level, muted}`: общая громкость ПК, `level` 0–100. `null`: нет устройства вывода звука | есть |
 | `activeApp` | `{name}` | позже |
-| `system` | `{cpuPercent, cpuTemp, gpuPercent, gpuTemp, ramUsedGb, ramTotalGb}` | позже |
+| `system` | `{cpuPercent, cpuTemp, gpuPercent, gpuTemp, ramUsedGb, ramTotalGb}`, раз в 2 секунды | есть |
+| `history` | `{cpuPercent, gpuTemp}`: массивы за последние 10 минут | есть |
 | `volumes` | `[{id, name, level}]`, `level` 0–100 | позже |
 | `mic` | `{on}` | позже |
 | `weather` | `{temp, text, nightTemp, icon, city, auto, rough}`, градусы Цельсия | есть |
 
 Позиция трека сейчас, если `playing`: `positionSec + (nowMs − positionAtMs) / 1000`, где `nowMs` это текущее время по часам ПК. На паузе просто `positionSec`. `positionSec`, `durationSec` и `positionAtMs` бывают `null`: не каждый плеер их сообщает.
+
+`source`: `pc`, `browser` (вкладка Spotify, играть может и другое устройство) или `phone` (iPhone по Bluetooth). Показывается то, что играет, важность в этом порядке. Если на паузе все, остаётся показанный последним. Действия `media.*` управляют показанным источником.
+
+`cover` идёт отдельной темой, чтобы не пересылать картинку при каждой перемотке. Она может прийти чуть позже нового трека: плеер сообщает её не сразу. Адрес из интернета сервер не присылает, для `phone` обложки нет.
+
+Нагрузка и память:
+- `cpuTemp` сейчас всегда `null`: Windows не отдаёт температуру процессора обычной программе. `gpuTemp` равно `null`, если видеокарта её не сообщает.
+- `gpuPercent` это самый занятый блок самой занятой видеокарты, `gpuTemp` это самая горячая из видеокарт. На компьютере с двумя видеокартами это могут быть разные.
+- В `history` одна точка это среднее за 10 секунд, старые идут первыми, не больше 61. Последняя точка только что закончилась. `null` внутри массива значит, что данных не было, например компьютер спал.
 
 Погода:
 - `temp: null` значит, что прогноза нет. `text` тогда говорит почему: «Выбери город» или «Прогноз недоступен».
@@ -127,9 +147,26 @@ Content-Type: application/json
 
 Темы «позже» уже можно рисовать: формат закреплён, до появления данных темы просто нет в `state`.
 
+### Расширение Chrome
+Отдельное соединение `ws://127.0.0.1:8787/browser`, панель им не пользуется. Программа принимает его только с этого же компьютера и только с `Origin` расширения из папки `extension/`, иначе ответ 403. Токена нет. Второй браузер получает код 4409, сообщение не по формату закрывает соединение с кодом 4400, 10 секунд тишины тоже его закрывают.
+
+Программа раз в секунду просит трек и пересылает нажатия, `command`: `playPause`, `next`, `previous`:
+
+```json
+{"type":"read"}
+{"type":"command","command":"playPause"}
+```
+
+Расширение отвечает на `read` треком. Обложку шлёт, только когда она меняется: JPEG 168×168 в виде data URL. `null` значит, что трека или обложки нет, тогда `problem` (до 60 символов) говорит почему, для журнала:
+
+```json
+{"type":"track","track":{"title":"…","artist":"…","playing":true,"positionSec":65,"durationSec":200}}
+{"type":"cover","cover":"data:image/jpeg;base64,…"}
+```
+
 ### Запланированные команды
-Сервер их ещё не принимает и закроет соединение с кодом 4400, поэтому пока не отправлять.
-- Громкость программы: `{"type":"volume","id":"43","target":"<id из volumes>","level":40}`, ответ `result`.
+Сервер их ещё не выполняет, поэтому пока не отправлять.
+- Громкость программы: та же команда `volume`, где `target` это `id` из `volumes`. Сейчас ответ на неё `unknown_target`.
 - Микрофон: обычное действие `mic.toggle`, появится в `actions`.
 
 ## Разработка панели

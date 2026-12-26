@@ -20,6 +20,13 @@ public sealed class ServerTests : IAsyncLifetime
             if (action is OpenAction) throw new InvalidOperationException("не открылось");
             Ran.Add(action);
         }
+
+        public readonly List<int> Volumes = [];
+        public void SetVolume(int level)
+        {
+            if (level == 13) throw new InvalidOperationException("нет звука");
+            Volumes.Add(level);
+        }
     }
 
     private readonly TempFolder _folder = new();
@@ -27,6 +34,7 @@ public sealed class ServerTests : IAsyncLifetime
     private readonly HttpClient _http = new();
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromSeconds(30));
     private readonly FakeWeb _web = new();
+    private readonly BrowserPlayer _browser = new();
     private Pairing _pairing = null!;
     private WeatherService _weather = null!;
     private WebApplication _app = null!;
@@ -52,7 +60,7 @@ public sealed class ServerTests : IAsyncLifetime
                 ["broken"] = new OpenAction { Title = "Сломано", Target = "x" },
             },
         };
-        return DashboardServer.Build(settings, _pairing, _runner, _weather, panelFolder);
+        return DashboardServer.Build(settings, _pairing, _runner, _weather, _browser, panelFolder);
     }
 
     private static string Address(WebApplication app) => app.Urls.Single().Replace("0.0.0.0", "127.0.0.1");
@@ -113,7 +121,7 @@ public sealed class ServerTests : IAsyncLifetime
         var welcome = await ReceiveAsync(socket);
         Assert.Equal("""[{"id":"lock","title":"Замок"},{"id":"broken","title":"Сломано"}]""",
             welcome["actions"]!.ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
-        Assert.Equal("""{"title":"A","artist":"B","playing":true,"positionSec":1.5,"durationSec":10,"positionAtMs":7}""",
+        Assert.Equal("""{"title":"A","artist":"B","playing":true,"positionSec":1.5,"durationSec":10,"positionAtMs":7,"source":"pc"}""",
             welcome["state"]!["media"]!.ToJsonString());
 
         Hub.SetState("media", new MediaState("A", "B", true, 1.5, 10, 7)); // unchanged, must not be sent
@@ -138,6 +146,39 @@ public sealed class ServerTests : IAsyncLifetime
 
         await SendAsync(socket, """{"type":"action","id":"3","action":"format c:"}""");
         Assert.Equal("unknown_action", (string?)(await ReceiveAsync(socket))["error"]!["code"]);
+    }
+
+    [Fact]
+    public async Task Volume_changes_and_reports_results()
+    {
+        using var socket = await ConnectAsync();
+        await ReceiveAsync(socket);
+
+        await SendAsync(socket, """{"type":"volume","id":"1","target":"master","level":40}""");
+        Assert.Equal("""{"type":"result","id":"1","ok":true}""", (await ReceiveAsync(socket)).ToJsonString());
+        Assert.Equal([40], _runner.Volumes);
+
+        await SendAsync(socket, """{"type":"volume","id":"2","target":"master","level":13}""");
+        Assert.Equal("нет звука", (string?)(await ReceiveAsync(socket))["error"]!["message"]);
+
+        await SendAsync(socket, """{"type":"volume","id":"3","target":"spotify","level":40}""");
+        Assert.Equal("unknown_target", (string?)(await ReceiveAsync(socket))["error"]!["code"]);
+        Assert.Equal([40], _runner.Volumes);
+    }
+
+    [Theory]
+    [InlineData("101")]
+    [InlineData("-1")]
+    [InlineData("40.5")]
+    [InlineData("\"40\"")]
+    [InlineData("null")]
+    public async Task Volume_outside_the_scale_is_refused(string level)
+    {
+        using var socket = await ConnectAsync();
+        await ReceiveAsync(socket);
+        await SendAsync(socket, $$"""{"type":"volume","id":"1","target":"master","level":{{level}}}""");
+        await AssertClosedAsync(socket, 4400);
+        Assert.Empty(_runner.Volumes);
     }
 
     [Theory]

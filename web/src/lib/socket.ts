@@ -116,6 +116,7 @@ export function createSocketClient(): PanelClient {
       };
     },
     run: (action) => request({ type: 'action', action }),
+    setMasterVolume: (level) => request({ type: 'volume', target: 'master', level }),
     searchCity: (query) => request({ type: 'searchCity', query }),
     setCity: (city) => request({ type: 'setCity', city }),
     async pair(code) {

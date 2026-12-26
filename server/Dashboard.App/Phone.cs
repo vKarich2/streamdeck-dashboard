@@ -1,0 +1,204 @@
+using System.Runtime.InteropServices.WindowsRuntime;
+using Dashboard.Core;
+using Windows.Devices.Bluetooth;
+using Windows.Devices.Bluetooth.GenericAttributeProfile;
+using Windows.Devices.Enumeration;
+
+namespace Dashboard.App;
+
+/// <summary>
+/// The track on an iPhone paired with this PC over Bluetooth. Other phones do not offer this service,
+/// and Windows does not pass their track to programs.
+/// </summary>
+internal sealed class Phone(string folder)
+{
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan SearchInterval = TimeSpan.FromSeconds(10);
+    /// <summary>After this the next device gets its turn. One request to an absent phone takes up to 40 s.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(5);
+
+    private readonly StepLog _log = new(Path.Combine(folder, "phone.log"));
+    private volatile AppleMedia? _media;
+    private volatile GattCharacteristic? _commands;
+
+    /// <summary>Whether the panel shows the phone's track now, so its buttons must control the phone.</summary>
+    public volatile bool Shown;
+
+    public MediaState? Read() => _media?.Read(Now);
+
+    public void Send(MediaCommand command)
+    {
+        if (_commands is not { } commands) throw new InvalidOperationException("Телефон отключился");
+        var sending = commands.WriteValueAsync(new[] { (byte)command }.AsBuffer(), GattWriteOption.WriteWithResponse).AsTask();
+        if (!sending.Wait(CommandTimeout) || sending.Result != GattCommunicationStatus.Success)
+            throw new InvalidOperationException("Телефон не принял команду");
+    }
+
+    public async Task RunAsync(CancellationToken stop)
+    {
+        try
+        {
+            while (true)
+            {
+                try
+                {
+                    var found = await FindAsync(stop);
+                    if (found.Count == 0) _log.Write("no iPhone among paired Bluetooth LE devices");
+                    for (var i = 0; i < found.Count; i++)
+                    {
+                        _log.Write($"trying device {i + 1} of {found.Count}");
+                        await FollowAsync(found[i], stop);
+                    }
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // Bluetooth is off, missing, or the phone left mid-call. Windows reports these in many ways.
+                    _log.Write($"error: {e.GetType().Name} 0x{e.HResult:X8} {e.Message}");
+                }
+                await Task.Delay(SearchInterval, stop);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    /// <summary>
+    /// Windows may give the Bluetooth LE side of an iPhone another name, such as "4", and no kind.
+    /// Such devices are tried too, after those that are surely phones.
+    /// </summary>
+    private static async Task<List<string>> FindAsync(CancellationToken stop)
+    {
+        List<string> phones = [], unknown = [];
+        var selector = BluetoothLEDevice.GetDeviceSelectorFromPairingState(true);
+        foreach (var found in await DeviceInformation.FindAllAsync(selector).AsTask(stop))
+        {
+            using var device = await BluetoothLEDevice.FromIdAsync(found.Id).AsTask(stop);
+            var kind = device?.Appearance.Category;
+            if (found.Name.Contains("iPhone", StringComparison.OrdinalIgnoreCase) || kind == BluetoothLEAppearanceCategories.Phone)
+                phones.Add(found.Id);
+            else if (kind == BluetoothLEAppearanceCategories.Uncategorized) unknown.Add(found.Id);
+        }
+        return [.. phones, .. unknown];
+    }
+
+    /// <summary>
+    /// Stays with one phone until it is unpaired or gives nothing for a while. The device and the session are held all the time: releasing them
+    /// after a failed try would drop a connection that is still being set up. The first request after the phone changes
+    /// its random address often fails as Unreachable, so failures are repeated.
+    /// </summary>
+    private async Task FollowAsync(string id, CancellationToken stop)
+    {
+        using var device = await BluetoothLEDevice.FromIdAsync(id).AsTask(stop);
+        if (device is null) return;
+        using var session = await GattSession.FromDeviceIdAsync(device.BluetoothDeviceId).AsTask(stop);
+        if (session.CanMaintainConnection) session.MaintainConnection = true;
+
+        while (device.DeviceInformation.Pairing.IsPaired)
+        {
+            var giveUpAt = Environment.TickCount64 + (long)Patience.TotalMilliseconds;
+            while (!await TrySubscribeAsync(device, stop))
+            {
+                if (!device.DeviceInformation.Pairing.IsPaired || Environment.TickCount64 > giveUpAt) return;
+                await Task.Delay(RetryInterval, stop);
+            }
+            await ListenAsync(device, stop);
+        }
+    }
+
+    private GattDeviceService? _service;
+
+    private async Task<bool> TrySubscribeAsync(BluetoothLEDevice device, CancellationToken stop)
+    {
+        Release();
+        try
+        {
+            var before = device.ConnectionStatus;
+            var services = await device.GetGattServicesForUuidAsync(AppleMedia.Service, BluetoothCacheMode.Uncached).AsTask(stop);
+            if (services.Status != GattCommunicationStatus.Success || services.Services.Count == 0)
+                return Failed($"service: {services.Status}, found {services.Services?.Count ?? 0}, was {before}, now {device.ConnectionStatus}");
+            _service = services.Services[0];
+
+            var all = await _service.GetCharacteristicsAsync(BluetoothCacheMode.Uncached).AsTask(stop);
+            GattCharacteristic? Find(Guid uuid) => all.Characteristics.FirstOrDefault(c => c.Uuid == uuid);
+            if (all.Status != GattCommunicationStatus.Success || Find(AppleMedia.EntityUpdate) is not { } updates)
+                return Failed($"characteristics: {all.Status}, found {all.Characteristics?.Count ?? 0}");
+            var attribute = Find(AppleMedia.EntityAttribute);
+
+            var media = new AppleMedia();
+            updates.ValueChanged += async (_, change) =>
+            {
+                var update = change.CharacteristicValue.ToArray();
+                media.Apply(update, Now);
+                if (attribute is null || !AppleMedia.IsTruncated(update)) return;
+                try { await ReadWholeAsync(media, attribute, update); }
+                catch (Exception) { /* The short value is already shown. */ }
+            };
+
+            // Encryption makes Windows use the pairing keys; without them the phone refuses.
+            updates.ProtectionLevel = GattProtectionLevel.EncryptionRequired;
+            var subscribed = await updates.WriteClientCharacteristicConfigurationDescriptorAsync(
+                GattClientCharacteristicConfigurationDescriptorValue.Notify).AsTask(stop);
+            if (subscribed != GattCommunicationStatus.Success) return Failed($"subscription: {subscribed}");
+            foreach (var request in AppleMedia.Subscriptions)
+            {
+                var asked = await updates.WriteValueWithResultAsync(request.AsBuffer(), GattWriteOption.WriteWithResponse).AsTask(stop);
+                if (asked.Status != GattCommunicationStatus.Success)
+                    return Failed($"request {request[0]}: {asked.Status}, protocol error {asked.ProtocolError}");
+            }
+            _commands = Find(AppleMedia.RemoteCommand);
+            _media = media;
+            _log.Write("connected");
+            return true;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return Failed($"error: {e.GetType().Name} 0x{e.HResult:X8} {e.Message}");
+        }
+    }
+
+    private bool Failed(string reason)
+    {
+        _log.Write(reason);
+        return false;
+    }
+
+    /// <summary>Returns when the phone disconnects.</summary>
+    private async Task ListenAsync(BluetoothLEDevice device, CancellationToken stop)
+    {
+        var gone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Changed(BluetoothLEDevice sender, object _)
+        {
+            if (sender.ConnectionStatus == BluetoothConnectionStatus.Disconnected) gone.TrySetResult();
+        }
+        device.ConnectionStatusChanged += Changed;
+        try
+        {
+            if (device.ConnectionStatus == BluetoothConnectionStatus.Connected) await gone.Task.WaitAsync(stop);
+            _log.Write("disconnected");
+        }
+        finally
+        {
+            device.ConnectionStatusChanged -= Changed;
+            Release();
+        }
+    }
+
+    private void Release()
+    {
+        _media = null;
+        _commands = null;
+        _service?.Dispose();
+        _service = null;
+    }
+
+    private static async Task ReadWholeAsync(AppleMedia media, GattCharacteristic attribute, byte[] update)
+    {
+        var asked = await attribute.WriteValueAsync(update[..2].AsBuffer(), GattWriteOption.WriteWithResponse);
+        if (asked != GattCommunicationStatus.Success) return;
+        var whole = await attribute.ReadValueAsync(BluetoothCacheMode.Uncached);
+        if (whole.Status == GattCommunicationStatus.Success)
+            media.Set(update[0], update[1], whole.Value.ToArray(), Now);
+    }
+
+    private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+}

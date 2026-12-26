@@ -4,15 +4,18 @@
 
   interface Props {
     title: string;
-    values: number[];
+    values: (number | null)[];
+    /** Points that fill the whole width. */
+    slots?: number;
     max: number;
     unit: string;
     ticks: string[];
   }
-  let { title, values, max, unit, ticks }: Props = $props();
+  let { title, values, slots, max, unit, ticks }: Props = $props();
 
-  const path = $derived(chartPath(values, max));
-  const lines = $derived([0, 1, 2, 3].map((i) => ({ y: plot.bottom - ((plot.bottom - plot.top) * i) / 3, value: Math.round((max * i) / 3) })));
+  const path = $derived(chartPath(values, max, slots));
+  const steps = $derived(max % 3 ? 4 : 3);
+  const lines = $derived(Array.from({ length: steps + 1 }, (_, i) => ({ y: plot.bottom - ((plot.bottom - plot.top) * i) / steps, value: (max * i) / steps })));
   const summary = $derived(path ? `${title}, максимум ${decimal(path.peak.value)}${unit}` : `${title}: нет данных`);
 </script>
 

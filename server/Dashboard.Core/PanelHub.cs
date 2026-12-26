@@ -6,10 +6,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Dashboard.Core;
 
-/// <summary>Carries out an action on this PC. Throws with a user-facing message when it fails.</summary>
+/// <summary>Changes something on this PC. Throws with a user-facing message when it fails.</summary>
 public interface IActionRunner
 {
     void Run(PanelAction action);
+
+    /// <param name="level">Volume of the whole PC, 0–100.</param>
+    void SetVolume(int level);
 }
 
 /// <summary>Holds the current state and the connected panels. Wire format: docs/PROTOCOL.md.</summary>
@@ -120,7 +123,8 @@ public sealed class PanelHub
             var id = Text(message, "id", maxLength: 64);
             panel.Send(Serialize(Text(message, "type") switch
             {
-                "action" => await RunAsync(id, Text(message, "action")),
+                "action" => await RunActionAsync(id, Text(message, "action")),
+                "volume" => await SetVolumeAsync(id, Text(message, "target"), Level(message)),
                 "searchCity" => await SearchCityAsync(id, Text(message, "query", maxLength: 100), panel.Cut),
                 "setCity" => SetCity(id, message),
                 _ => throw new BadMessageException("unknown type"),
@@ -128,13 +132,21 @@ public sealed class PanelHub
         }
     }
 
-    private async Task<object> RunAsync(string id, string name)
+    private Task<object> RunActionAsync(string id, string name) =>
+        _settings.Actions.TryGetValue(name, out var action)
+            ? TryAsync(id, name, () => _runner.Run(action))
+            : Task.FromResult(Failure(id, "unknown_action", "Такого действия нет в настройках"));
+
+    private Task<object> SetVolumeAsync(string id, string target, int level) =>
+        target == VolumeState.Master
+            ? TryAsync(id, "volume", () => _runner.SetVolume(level))
+            : Task.FromResult(Failure(id, "unknown_target", "Такого регулятора громкости нет"));
+
+    private async Task<object> TryAsync(string id, string name, Action work)
     {
-        if (!_settings.Actions.TryGetValue(name, out var action))
-            return Failure(id, "unknown_action", "Такого действия нет в настройках");
         try
         {
-            await Task.Run(() => _runner.Run(action));
+            await Task.Run(work);
             return new { type = "result", id, ok = true };
         }
         catch (Exception e)
@@ -242,6 +254,11 @@ public sealed class PanelHub
         message[field] is JsonValue value && value.TryGetValue(out string? text) && text.Length <= maxLength
             ? text
             : throw new BadMessageException($"{field} expected");
+
+    private static int Level(JsonObject message) =>
+        message["level"] is JsonValue value && value.TryGetValue(out int level) && level is >= 0 and <= 100
+            ? level
+            : throw new BadMessageException("level from 0 to 100 expected");
 
     private static double Number(JsonObject message, string field, double limit) =>
         message[field] is JsonValue value && value.TryGetValue(out double number) && Math.Abs(number) <= limit

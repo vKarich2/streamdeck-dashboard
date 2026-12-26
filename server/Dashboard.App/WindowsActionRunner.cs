@@ -5,14 +5,18 @@ using Dashboard.Core;
 
 namespace Dashboard.App;
 
-internal sealed class WindowsActionRunner : IActionRunner
+internal sealed class WindowsActionRunner(BrowserPlayer browser, Phone phone) : IActionRunner
 {
     public void Run(PanelAction action)
     {
         switch (action)
         {
             case KeysAction keys:
-                Press(KeyChord.Parse(keys.Keys));
+                var chord = KeyChord.Parse(keys.Keys);
+                var command = CommandFor(chord);
+                if (command is { } forBrowser && browser.Shown) browser.Send(forBrowser);
+                else if (command is { } forPhone && phone.Shown) phone.Send(forPhone);
+                else Press(chord);
                 break;
             case OpenAction open:
                 Open(open);
@@ -24,6 +28,8 @@ internal sealed class WindowsActionRunner : IActionRunner
                 throw new NotSupportedException($"Неизвестный тип действия {action.GetType().Name}");
         }
     }
+
+    public void SetVolume(int level) => SystemVolume.Set(level);
 
     private static void Open(OpenAction open)
     {
@@ -37,6 +43,15 @@ internal sealed class WindowsActionRunner : IActionRunner
             throw new InvalidOperationException($"Не удалось открыть {open.Target}: {e.Message}", e);
         }
     }
+
+    /// <summary>Media keys reach only players on this PC, so others need their own command.</summary>
+    private static MediaCommand? CommandFor(ushort[] chord) => chord switch
+    {
+        [0xB0] => MediaCommand.Next, // VK_MEDIA_NEXT_TRACK
+        [0xB1] => MediaCommand.Previous, // VK_MEDIA_PREV_TRACK
+        [0xB3] => MediaCommand.PlayPause, // VK_MEDIA_PLAY_PAUSE
+        _ => null,
+    };
 
     private static void Press(ushort[] keys)
     {

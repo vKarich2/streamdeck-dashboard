@@ -2,16 +2,20 @@
 type Maybe<T> = T | null | undefined;
 
 export interface PcState {
-  media?: Maybe<{ title?: Maybe<string>; artist?: Maybe<string>; playing?: boolean; positionSec?: Maybe<number>; durationSec?: Maybe<number>; positionAtMs?: Maybe<number> }>;
+  media?: Maybe<{ title?: Maybe<string>; artist?: Maybe<string>; playing?: boolean; positionSec?: Maybe<number>; durationSec?: Maybe<number>; positionAtMs?: Maybe<number>; source?: string }>;
+  /** A data URL. */
+  cover?: Maybe<string>;
+  volume?: Maybe<{ level: number; muted: boolean }>;
   activeApp?: Maybe<{ name: string }>;
   system?: Maybe<{ cpuPercent?: Maybe<number>; cpuTemp?: Maybe<number>; gpuPercent?: Maybe<number>; gpuTemp?: Maybe<number>; ramUsedGb?: Maybe<number>; ramTotalGb?: Maybe<number> }>;
   volumes?: Maybe<{ id: string; name: string; level: number }[]>;
   mic?: Maybe<{ on: boolean }>;
+  /** Last 10 minutes, one point per 10 seconds, oldest first. */
+  history?: Maybe<{ cpuPercent: (number | null)[]; gpuTemp: (number | null)[] }>;
   weather?: Maybe<{ temp?: Maybe<number>; text: string; nightTemp?: Maybe<number>; icon?: Maybe<string>; city?: Maybe<string>; auto?: boolean; rough?: boolean }>;
 
   // Not in the protocol yet, only the demo fills these.
   fps?: number;
-  history?: { cpuPercent: number[]; gpuTemp: number[] };
   focus?: { todayMinutes: number; goalMinutes: number; weekHours: number[]; tasks: { name: string; percent: number; due: string }[] };
 }
 
@@ -48,6 +52,8 @@ export interface PanelClient {
   /** Null means: follow the location of the PC. */
   setCity(city: City | null): Promise<Result>;
   pair(code: string): Promise<Result>;
-  /** Missing until the PC app supports it. */
+  /** Volume of the whole PC, 0–100. */
+  setMasterVolume(level: number): Promise<Result>;
+  /** Volume of one program. Missing until the PC app supports it. */
   setVolume?(id: string, level: number): void;
 }

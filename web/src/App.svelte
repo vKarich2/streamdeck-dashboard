@@ -12,6 +12,7 @@
   import Pairing from './lib/Pairing.svelte';
   import Player from './lib/Player.svelte';
   import { createSocketClient } from './lib/socket';
+  import { latestOnly } from './lib/volume';
   import { newTimer, pause, secondsLeft, start } from './lib/timer';
 
   const client = /[?&]demo\b/.test(location.search) ? createDemoClient() : createSocketClient();
@@ -50,6 +51,8 @@
     if (lower.source === 'focusWeek') return pc.focus?.weekHours ?? [];
     return pc.history?.[lower.source] ?? [];
   });
+  // Ten minutes, one point per 10 seconds.
+  const slots = $derived(lower.kind === 'chart' && lower.source === 'focusWeek' ? undefined : 61);
   const ticks = $derived.by(() => {
     const day = 86_400_000;
     const week = lower.kind === 'chart' && lower.source === 'focusWeek';
@@ -89,6 +92,11 @@
     const result: Result = await client.run(action);
     show(result.message, result.ok);
   }
+
+  const setLevel = latestOnly(async (level: number) => {
+    const result = await client.setMasterVolume(level);
+    if (!result.ok) show(result.message, false);
+  });
 
   function press(slot: Pick<Slot, 'action' | 'timer'> & { title: string }) {
     if (slot.timer) {
@@ -207,7 +215,7 @@
       <section class="box lower chart-box">
         <h2 class="chart-title">{lower.title}</h2>
         <div class="chart-period">{lower.period}</div>
-        <Chart title={lower.title} {values} max={lower.max} unit={lower.unit} {ticks} />
+        <Chart title={lower.title} {values} {slots} max={lower.max} unit={lower.unit} {ticks} />
         <div class="divider"></div>
         <div class="bars">
           {#if lower.side === 'mixer'}
@@ -257,7 +265,7 @@
     {/if}
   </main>
 
-  <Player media={pc.media} pcNow={now.getTime() + link.clockOffset} {can} {run} />
+  <Player media={pc.media} cover={pc.cover} volume={pc.volume} {setLevel} pcNow={now.getTime() + link.clockOffset} {can} {run} />
 
   <section class="box computer bg-yellow">
     <h2 class="small-title">Компьютер</h2>
