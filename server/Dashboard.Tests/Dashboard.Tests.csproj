@@ -7,6 +7,8 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
     <Using Include="Xunit" />
+    <!-- The app itself targets Windows only; this file compiles anywhere and is tested on Windows. -->
+    <Compile Include="../Dashboard.App/SystemReader.cs" />
     <ProjectReference Include="../Dashboard.Core/Dashboard.Core.csproj" />
   </ItemGroup>
 </Project>

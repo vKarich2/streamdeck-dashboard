@@ -10,11 +10,12 @@ export interface PcState {
   system?: Maybe<{ cpuPercent?: Maybe<number>; cpuTemp?: Maybe<number>; gpuPercent?: Maybe<number>; gpuTemp?: Maybe<number>; ramUsedGb?: Maybe<number>; ramTotalGb?: Maybe<number> }>;
   volumes?: Maybe<{ id: string; name: string; level: number }[]>;
   mic?: Maybe<{ on: boolean }>;
+  /** Last 10 minutes, one point per 10 seconds, oldest first. */
+  history?: Maybe<{ cpuPercent: (number | null)[]; gpuTemp: (number | null)[] }>;
   weather?: Maybe<{ temp?: Maybe<number>; text: string; nightTemp?: Maybe<number>; icon?: Maybe<string>; city?: Maybe<string>; auto?: boolean; rough?: boolean }>;
 
   // Not in the protocol yet, only the demo fills these.
   fps?: number;
-  history?: { cpuPercent: number[]; gpuTemp: number[] };
   focus?: { todayMinutes: number; goalMinutes: number; weekHours: number[]; tasks: { name: string; percent: number; due: string }[] };
 }
 

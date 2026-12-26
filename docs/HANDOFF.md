@@ -3,23 +3,23 @@
 С этого файла начинает новая сессия. Здесь только то, что верно сейчас: прошлое в [CHANGELOG.md](CHANGELOG.md), решения в [DECISIONS.md](DECISIONS.md). Обновляется командой `/handoff`, каждое направление ведёт свой раздел.
 
 ## Коротко
-_Обновлено: 2026-12-24 20:23 UTC_
+_Обновлено: 2026-12-26 20:10 UTC_
 
-- **Где мы:** первая версия (панель и программа на ПК) собрана и запущена на ноутбуке Влада, ждёт его ревью. Панель, программа и правила для тикетов уже в `main`.
+- **Где мы:** собрана бета [0.2.0-beta.1](https://github.com/vKarich2/streamdeck-dashboard/releases), в ней всё из `main`, №22 (нагрузка ПК) и №25 (громкость, музыка). Установка: [INSTALL.md](INSTALL.md). На другом компьютере её ещё не ставили.
 - **Ждём от Влада:** замечания по первой версии ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5)), отзыв о сайт-плане.
 - **Влад в дороге, с ноутбуком.** iPad и домашний ПК проверяем, когда он вернётся ([#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6)).
 - **Очередь задач и приоритеты:** [GitHub Issues](https://github.com/vKarich2/streamdeck-dashboard/issues). Программы и кнопки ([#9](https://github.com/vKarich2/streamdeck-dashboard/issues/9)) Влад отложил: не спрашивать, пока сам не вернётся к теме.
 
 ### Что ещё не в `main`
 - Ветка `claude/design-sitemap`: сайт-план, pull request ещё не открыт. Возможен конфликт в `docs/CHANGELOG.md`: сохранить записи обеих сторон.
-- Погода ([#7](https://github.com/vKarich2/streamdeck-dashboard/issues/7)): в работе, придёт отдельным pull request.
+- Код беты: ветка `claude/project-thread-l7enc8`, объединяет №22 и №25. После её слияния эти два pull request отдельно вливать не нужно.
 
 ## Программа на ПК
 _Обновлено: 2026-12-24 20:23 UTC · в `main` · pull request: [№3](https://github.com/vKarich2/streamdeck-dashboard/pull/3)_
 
 - **Сделано:** основа на C# (.NET 10) в `server/`: трей, раздача панели, WebSocket, привязка по коду, действия из файла настроек, текущий трек. Устройство и запуск: [server/README.md](../server/README.md), формат обмена: [PROTOCOL.md](PROTOCOL.md).
 - **Проверено:** 43 теста; [сборка и запуск на Windows в GitHub Actions](https://github.com/vKarich2/streamdeck-dashboard/actions/runs/51659702908); привязка, трек и команда вместе с панелью в Chromium на тестовом сервере. На ноутбуке Влада программа запущена, панель открывается.
-- **Не закончено:** настоящие нажатия клавиш, трек из плеера, меню в трее и привязка iPad не проверены ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5), [#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6)). Погода в работе ([#7](https://github.com/vKarich2/streamdeck-dashboard/issues/7)): город из геолокации, его можно сменить вручную, откуда брать местоположение, ещё проверяется. Нет нагрузки ПК ([#11](https://github.com/vKarich2/streamdeck-dashboard/issues/11)), громкости по программам и микрофона ([#12](https://github.com/vKarich2/streamdeck-dashboard/issues/12)), активной программы ([#10](https://github.com/vKarich2/streamdeck-dashboard/issues/10)).
+- **Не закончено:** настоящие нажатия клавиш, трек из плеера, меню в трее и привязка iPad не проверены ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5), [#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6)). Погода в работе ([#7](https://github.com/vKarich2/streamdeck-dashboard/issues/7)): город из геолокации, его можно сменить вручную, откуда брать местоположение, ещё проверяется. Нагрузка ПК сделана, на компьютере Влада не проверена ([#11](https://github.com/vKarich2/streamdeck-dashboard/issues/11)). Нет громкости по программам и микрофона ([#12](https://github.com/vKarich2/streamdeck-dashboard/issues/12)), активной программы ([#10](https://github.com/vKarich2/streamdeck-dashboard/issues/10)).
 - **Следующий шаг:** получить замечания Влада по первой версии и завести из них тикеты.
 - **Важно знать:** на ноутбуке программа лежит в `D:\Work\streamdeck-dashboard\Dashboard-windows`, запуск через `Dashboard.exe`, .NET не нужен. Готовая сборка в GitHub Actions хранится до 2026-12-31. Адрес для планшета меняется вместе с сетью, новый показан в окне с кодом. Трафик не зашифрован, поэтому в чужой или открытой Wi-Fi сети программу закрывать. Формат обмена сначала менять в `PROTOCOL.md`, потом в коде.
 

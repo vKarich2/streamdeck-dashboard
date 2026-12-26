@@ -51,12 +51,17 @@ export interface StatView {
   note: string;
 }
 
+function loadNote(percent: number | null | undefined, temp: number | null | undefined) {
+  if (temp != null) return `температура ${withUnit(temp, '°')}`;
+  return percent == null ? 'нет данных' : 'загрузка';
+}
+
 export function readStat(id: StatId, s: PcState): StatView {
   switch (id) {
     case 'cpuLoad':
-      return { icon: 'cpu', label: 'Процессор', value: withUnit(s.system?.cpuPercent, '%'), note: `температура ${withUnit(s.system?.cpuTemp, '°')}` };
+      return { icon: 'cpu', label: 'Процессор', value: withUnit(s.system?.cpuPercent, '%'), note: loadNote(s.system?.cpuPercent, s.system?.cpuTemp) };
     case 'gpuLoad':
-      return { icon: 'graphics-card', label: 'Видеокарта', value: withUnit(s.system?.gpuPercent, '%'), note: `температура ${withUnit(s.system?.gpuTemp, '°')}` };
+      return { icon: 'graphics-card', label: 'Видеокарта', value: withUnit(s.system?.gpuPercent, '%'), note: loadNote(s.system?.gpuPercent, s.system?.gpuTemp) };
     case 'cpuTemp':
       return { icon: 'cpu', label: 'Процессор', value: withUnit(s.system?.cpuTemp, '°'), note: `загрузка ${withUnit(s.system?.cpuPercent, '%')}` };
     case 'gpuTemp':
