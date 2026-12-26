@@ -44,6 +44,16 @@ jobs:
       - name: Start the published app, ask it for a page and close its window
         shell: pwsh
         run: |
+          # Windows would cover the window with its question about location.
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location /v Value /d Deny /f
+          function Shot {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+            $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+            [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "SHOT$($args[0]):$_" }
+          }
           $app = Start-Process publish/Dashboard.exe -PassThru
           try {
             $page = Invoke-WebRequest http://localhost:8787 -MaximumRetryCount 15 -RetryIntervalSec 1
@@ -52,14 +62,8 @@ jobs:
             if (-not (Test-Path publish/extension/manifest.json)) { throw "the Chrome extension is missing" }
             $app.Refresh()
             if (-not $app.MainWindowHandle) { throw "no window" }
-            # TEMP screenshot
             Start-Sleep 2
-            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
-            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
-            $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-            [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "SHOT:$_" }
+            Shot 1
 
             $second = Start-Process publish/Dashboard.exe -PassThru
             if (-not $second.WaitForExit(10000)) { $second.Kill(); throw "a second copy keeps running" }
@@ -73,7 +77,10 @@ jobs:
             # The way autostart runs it: server without a window.
             $app = Start-Process publish/Dashboard.exe --background -PassThru
             [void](Invoke-WebRequest http://localhost:8787 -MaximumRetryCount 15 -RetryIntervalSec 1)
+            Start-Sleep 2
             $app.Refresh()
+            Shot 2
+            "window: $($app.MainWindowHandle) '$($app.MainWindowTitle)'"
             if ($app.MainWindowHandle) { throw "autostart shows a window" }
           } finally { if (-not $app.HasExited) { $app.Kill() } }
 
