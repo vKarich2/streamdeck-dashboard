@@ -36,6 +36,7 @@ internal static class Program
                 Task.Run(() => MediaWatcher.RunAsync(hub, browser, phone, new StepLog(Path.Combine(folder, "media.log")), stop.Token)),
                 Task.Run(() => phone.RunAsync(stop.Token)),
                 Task.Run(() => VolumeWatcher.RunAsync(hub, stop.Token)),
+                Task.Run(() => SystemWatcher.RunAsync(hub, stop.Token)),
                 Task.Run(() => weather.RunAsync(state => hub.SetState("weather", state), app.Logger, stop.Token)));
 
             using (var tray = new Tray(settings, pairing, folder)) Application.Run(tray);

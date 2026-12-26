@@ -64,7 +64,7 @@ export const modes: Mode[] = [
       { stat: 'memory', color: 'green' },
       { stat: 'focus', color: 'red' }
     ],
-    lower: { kind: 'chart', title: 'Нагрузка процессора', period: '10 минут', source: 'cpuPercent', max: 90, unit: '%', side: 'mixer' }
+    lower: { kind: 'chart', title: 'Нагрузка процессора', period: '10 минут', source: 'cpuPercent', max: 100, unit: '%', side: 'mixer' }
   },
   {
     id: 'code',
@@ -93,9 +93,9 @@ export const modes: Mode[] = [
     icon: 'game-controller',
     banner: { lines: ['Экран', 'для игр'], text: 'Показатели компьютера и громкость', button: 'Главная\nкнопка' },
     cards: [
-      { stat: 'fps', color: 'green' },
+      { stat: 'gpuLoad', color: 'green' },
       { stat: 'gpuTemp', color: 'red' },
-      { stat: 'cpuTemp', color: 'blue' },
+      { stat: 'cpuLoad', color: 'blue' },
       { stat: 'memory', color: 'yellow' }
     ],
     lower: { kind: 'chart', title: 'Температура видеокарты', period: '10 минут', source: 'gpuTemp', max: 90, unit: '°', side: 'mixer' }

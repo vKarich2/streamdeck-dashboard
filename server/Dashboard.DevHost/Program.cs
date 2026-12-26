@@ -1,4 +1,4 @@
-// Development server for any OS: real protocol, fake track and volume, actions are only logged.
+// Development server for any OS: real protocol, fake track, volume and PC load, actions are only logged.
 // The Chrome extension works for real: its track replaces the fake one.
 using Microsoft.Extensions.Hosting;
 using Dashboard.Core;
@@ -16,6 +16,18 @@ var hub = (PanelHub)app.Services.GetService(typeof(PanelHub))!;
 var fake = new MediaState("Тестовый трек", "Исполнитель", true, 0, 228, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 runner.VolumeChanged = volume => hub.SetState("volume", volume);
 runner.SetVolume(40);
+
+// Seven minutes of made-up load to start with, then it goes on live.
+var history = new SystemHistory();
+void Load(DateTimeOffset now)
+{
+    var wave = Math.Sin(now.ToUnixTimeSeconds() / 40.0) + Math.Sin(now.ToUnixTimeSeconds() / 13.0) / 2;
+    var state = new SystemState(Math.Round(45 + 25 * wave), null, Math.Round(35 + 20 * wave), Math.Round(60 + 9 * wave), 11.2, 31.9);
+    hub.SetState("system", state);
+    hub.SetState("history", history.Add(state, now));
+}
+for (var ago = 420; ago > 0; ago -= 10) Load(DateTimeOffset.UtcNow.AddSeconds(-ago));
+using var load = new Timer(_ => Load(DateTimeOffset.UtcNow), null, 0, 2000);
 
 await app.StartAsync();
 _ = Task.Run(async () =>

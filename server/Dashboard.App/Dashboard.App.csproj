@@ -6,6 +6,7 @@
     <!-- Lets Linux compile the project; it still only runs on Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>Dashboard</AssemblyName>
+    <Version>0.2.0-beta.1</Version>
     <RootNamespace>Dashboard.App</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
