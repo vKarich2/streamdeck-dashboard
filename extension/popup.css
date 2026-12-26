@@ -1,0 +1,57 @@
+/* The look of the panel (web/src/app.css) in a small window. Chrome only, so newer CSS is fine here. */
+@font-face { font-family: Golos; src: url(fonts/golos-text-cyrillic-wght-normal.woff2); font-weight: 400 900; unicode-range: U+0400-04FF, U+2116; }
+@font-face { font-family: Golos; src: url(fonts/golos-text-latin-wght-normal.woff2); font-weight: 400 900; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: Sofia; src: url(fonts/sofia-sans-extra-condensed-cyrillic-900-normal.woff2); font-weight: 900; unicode-range: U+0400-04FF, U+2116; }
+@font-face { font-family: Sofia; src: url(fonts/sofia-sans-extra-condensed-latin-900-normal.woff2); font-weight: 900; unicode-range: U+0000-00FF, U+2000-206F; }
+
+:root {
+  --page: #f9f5e9; --paper: #f6f0e4; --text: #050e18; --line: #050e18; --rule: #d5cec0;
+  --yellow: #f9db1f; --red: #fa4340; --green: #1bdb72;
+  --ink: #050e18; --cream: #f6f0e4;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #0e1722; --paper: #1c2836; --text: #efe8da; --line: #000; --rule: #3a4757; --yellow: #d2b51c; --red: #e0524c; --green: #22ae63; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { width: 320px; margin: 0; padding: 14px 20px 20px 14px; background: var(--page); color: var(--text); font: 14px/1.35 Golos, Arial, sans-serif; user-select: none; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-family: Sofia, 'Arial Narrow', sans-serif; font-weight: 900; }
+svg { display: block; flex: none; }
+button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #7c5cfc; outline-offset: 3px; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+h1 { font-size: 34px; line-height: 1; letter-spacing: -0.5px; }
+.logo { display: grid; place-items: center; width: 40px; height: 38px; border: 2.5px solid var(--line); border-radius: 9px; background: var(--red); color: var(--cream); }
+
+.box { border: 2.5px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 6px 6px 0 var(--line); }
+.status { padding: 10px 12px 11px; }
+.status h2 { font-size: 28px; line-height: 1; }
+.status p { margin-top: 5px; font-size: 13px; overflow-wrap: anywhere; user-select: text; }
+.good, .wait, .bad { color: var(--ink); }
+.good { background: var(--green); }
+.wait { background: var(--yellow); }
+.bad { background: var(--red); }
+
+.player { margin-top: 16px; padding: 10px; }
+.record { display: flex; align-items: center; gap: 11px; min-height: 84px; }
+.record img { flex: none; border: 2.5px solid var(--line); border-radius: 7px; background: var(--rule); object-fit: cover; }
+.record-text { flex: 1; min-width: 0; font-size: 13px; }
+.title { display: -webkit-box; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.time { font-variant-numeric: tabular-nums; }
+.progress { height: 6px; margin-top: 9px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--text); }
+.buttons { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; margin-top: 10px; }
+.buttons button { display: grid; place-items: center; height: 42px; border-radius: 8px; background: var(--ink); color: var(--cream); transition: transform 110ms cubic-bezier(0.23, 1, 0.32, 1); }
+.buttons button:active { transform: scale(0.94); }
+
+/* A key sinks into its own shadow, as on the panel. */
+.go { display: block; width: 100%; margin-top: 16px; border-radius: 10px; background: var(--line); box-shadow: 6px 6px 0 var(--line); }
+.go-face { display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 12px; border: 2.5px solid var(--line); border-radius: 10px; background: var(--yellow); color: var(--ink); font-size: 16px; font-weight: 700; transition: transform 110ms cubic-bezier(0.23, 1, 0.32, 1); }
+.wait ~ .go .go-face, .bad ~ .go .go-face { background: var(--paper); color: var(--text); }
+.go:active .go-face { transform: translate(6px, 6px); transition-duration: 40ms; }
+@media (prefers-reduced-motion: reduce) { .go-face, .buttons button { transition: none; } }

@@ -10,8 +10,9 @@ let socket = null;
 let tabId = null;
 let coverUrl = null;
 let coverRetryAt = 0;
-let coverProblem = null;
-let reading = false;
+let looking = null;
+/** What the popup shows. Link: null before the first try, then "on", "off" or "busy". */
+const state = { tabs: 0, link: null, track: null, trackProblem: '', cover: null, coverProblem: null };
 
 // Chrome stops this worker when it is idle. Messages from the PC app every second keep it running,
 // and the alarm wakes it up to look for the app and for a Spotify tab.
@@ -19,6 +20,11 @@ chrome.runtime.onInstalled.addListener(connect);
 chrome.runtime.onStartup.addListener(connect);
 chrome.alarms.create('connect', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(connect);
+chrome.runtime.onMessage.addListener((message, _sender, answer) => {
+  if (message.type === 'press') pressInTab(message.command).then(() => answer(null));
+  else connect().then(look).then(() => answer(state));
+  return true; // The answer comes later.
+});
 connect();
 
 async function connect() {
@@ -26,18 +32,30 @@ async function connect() {
   const tabs = await chrome.tabs.query({ url: SPOTIFY });
   if (socket || tabs.length === 0) return;
   const opened = (socket = new WebSocket(ADDRESS));
-  coverUrl = null;
-  coverRetryAt = 0;
-  opened.onopen = () => show('', 'Dashboard: подключено');
-  opened.onclose = () => {
+  let sentCover;
+  opened.onopen = () => {
+    state.link = 'on';
+    showBadge();
+  };
+  opened.onclose = ({ code }) => {
     if (socket === opened) socket = null;
-    show('off', 'Dashboard не отвечает. Запусти программу');
+    state.link = state.tabs === 0 ? null : code === 4409 ? 'busy' : 'off'; // Without a tab the worker hangs up itself.
+    showBadge();
   };
-  opened.onmessage = ({ data }) => {
+  opened.onmessage = async ({ data }) => {
     const message = JSON.parse(data);
-    if (message.type === 'read') read(opened);
-    else if (message.type === 'command' && tabId !== null) inTab(tabId, press, message.command);
+    if (message.type === 'command') pressInTab(message.command);
+    if (message.type !== 'read') return;
+    await look();
+    if (state.tabs === 0) return opened.close();
+    const { track, trackProblem, cover, coverProblem } = state;
+    send({ type: 'track', track, problem: track ? null : trackProblem });
+    const answer = JSON.stringify({ type: 'cover', cover, problem: coverProblem });
+    if (answer !== sentCover) send(JSON.parse((sentCover = answer)));
   };
+  function send(message) {
+    if (opened.readyState === WebSocket.OPEN) opened.send(JSON.stringify(message));
+  }
 }
 
 async function inTab(id, func, ...args) {
@@ -49,49 +67,51 @@ async function inTab(id, func, ...args) {
   }
 }
 
-async function read(to) {
-  if (reading) return;
-  reading = true;
-  try {
-    const tabs = await chrome.tabs.query({ url: SPOTIFY });
-    if (tabs.length === 0) return to.close();
-    let player = null;
-    let problem = 'page not readable';
-    for (const { id } of tabs) {
-      player = await inTab(id, readPlayer);
-      if (!player?.track) {
-        problem = player?.problem ?? problem;
-        player = null;
-        continue;
-      }
+async function pressInTab(command) {
+  if (tabId !== null) await inTab(tabId, press, command);
+}
+
+/** Reads the tabs into the state. The PC app and the popup may ask at the same time: one look is enough for both. */
+function look() {
+  looking ??= readTabs().finally(() => (looking = null));
+  return looking;
+}
+
+async function readTabs() {
+  const tabs = await chrome.tabs.query({ url: SPOTIFY });
+  let player = null;
+  let problem = 'page not readable';
+  for (const { id } of tabs) {
+    player = await inTab(id, readPlayer);
+    if (player?.track) {
       if (tabId !== id) chrome.tabs.update(id, { autoDiscardable: false }); // Or Chrome unloads it to save memory.
       tabId = id;
       break;
     }
-    send(to, player ? { type: 'track', track: player.track } : { type: 'track', track: null, problem });
-    const url = player?.cover ?? null;
-    if (!player) show('?', `В Spotify нет трека или страница изменилась (${problem})`);
-    else show(coverProblem ? 'img' : '', coverProblem ? `Нет обложки: ${coverProblem}` : 'Dashboard: трек передаётся');
-    if (url === coverUrl && Date.now() < coverRetryAt) return;
-    if (url !== coverUrl) send(to, { type: 'cover', cover: null, problem: 'loading' });
-    coverUrl = url;
-    const answer = url ? await loadCover(url) : { cover: null, problem: 'no image on the page' };
-    coverRetryAt = answer.cover ? Infinity : Date.now() + COVER_RETRY_MS;
-    coverProblem = answer.problem ?? null;
-    send(to, { type: 'cover', ...answer });
-  } finally {
-    reading = false;
+    problem = player?.problem ?? problem;
+    player = null;
   }
+  Object.assign(state, { tabs: tabs.length, track: player?.track ?? null, trackProblem: problem });
+  updateCover(player?.cover ?? null);
+  showBadge();
 }
 
-/** The badge and the hint on the extension's icon. */
-function show(text, title) {
+/** Does not wait for the picture: the track must not be late because of it. */
+async function updateCover(url) {
+  if (url === coverUrl && Date.now() < coverRetryAt) return;
+  if (url !== coverUrl) Object.assign(state, { cover: null, coverProblem: url || !state.track ? null : 'no image on the page' });
+  coverUrl = url;
+  coverRetryAt = Infinity;
+  if (!url) return;
+  const answer = await loadCover(url);
+  if (url !== coverUrl) return; // The track has changed meanwhile.
+  Object.assign(state, { cover: answer.cover, coverProblem: answer.problem ?? null });
+  if (!answer.cover) coverRetryAt = Date.now() + COVER_RETRY_MS;
+}
+
+function showBadge() {
+  const text = state.link === 'off' || state.link === 'busy' ? 'off' : state.tabs > 0 && !state.track ? '?' : state.coverProblem ? 'img' : '';
   chrome.action.setBadgeText({ text });
-  chrome.action.setTitle({ title });
-}
-
-function send(to, message) {
-  if (to.readyState === WebSocket.OPEN) to.send(JSON.stringify(message));
 }
 
 /** Makes the small picture the panel expects, or tells the problem. */
