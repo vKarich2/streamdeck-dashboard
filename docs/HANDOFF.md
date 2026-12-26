@@ -5,7 +5,7 @@
 ## Коротко
 _Обновлено: 2026-12-26 20:10 UTC_
 
-- **Где мы:** собрана бета [0.2.0-beta.1](https://github.com/vKarich2/streamdeck-dashboard/releases), в ней всё из `main`, №22 (нагрузка ПК) и №25 (громкость, музыка). Установка: [INSTALL.md](INSTALL.md). На другом компьютере её ещё не ставили.
+- **Где мы:** собрана бета 0.2.0-beta.1, релиз на GitHub публикует Влад: сессиям Claude создавать релизы запрещено. Архив к опубликованному релизу прикладывает GitHub Actions ([server.yml](../.github/workflows/server.yml)). В ней всё из `main`, №22 (нагрузка ПК) и №25 (громкость, музыка). Установка: [INSTALL.md](INSTALL.md). На другом компьютере её ещё не ставили.
 - **Ждём от Влада:** замечания по первой версии ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5)), отзыв о сайт-плане.
 - **Влад в дороге, с ноутбуком.** iPad и домашний ПК проверяем, когда он вернётся ([#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6)).
 - **Очередь задач и приоритеты:** [GitHub Issues](https://github.com/vKarich2/streamdeck-dashboard/issues). Программы и кнопки ([#9](https://github.com/vKarich2/streamdeck-dashboard/issues/9)) Влад отложил: не спрашивать, пока сам не вернётся к теме.

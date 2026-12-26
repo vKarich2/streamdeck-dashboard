@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
     paths: [server/**, web/**, .github/workflows/server.yml]
+  # Publishing a release on GitHub builds its tag and attaches the archive to it.
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -45,6 +48,8 @@ jobs:
           try {
             $page = Invoke-WebRequest http://localhost:8787 -MaximumRetryCount 15 -RetryIntervalSec 1
             if ($page.StatusCode -ne 200) { throw "status $($page.StatusCode)" }
+            if ($page.Content -notmatch 'id="app"') { throw "the panel files are missing" }
+            if (-not (Test-Path publish/extension/manifest.json)) { throw "the Chrome extension is missing" }
             Start-Sleep 3
             if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
           } finally { if (-not $app.HasExited) { $app.Kill() } }
@@ -54,3 +59,24 @@ jobs:
           name: Dashboard-windows
           path: publish
           retention-days: 7
+
+  attach:
+    if: github.event_name == 'release'
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dashboard-windows
+          path: Dashboard
+      - run: |
+          file="Dashboard-${TAG#v}-windows.zip"
+          (cd Dashboard && zip -qr "../$file" .)
+          gh release upload "$TAG" "$file" --clobber
