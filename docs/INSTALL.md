@@ -3,7 +3,7 @@
 Нужны Windows 11 (64-бит) и планшет в той же домашней сети. .NET, Node.js и права администратора не нужны, кроме разрешения в брандмауэре.
 
 ## Компьютер
-1. Войти в GitHub под аккаунтом с доступом к репозиторию (он приватный) и открыть [Releases](https://github.com/vKarich2/streamdeck-dashboard/releases). Скачать `Dashboard-…-windows.zip` из раздела Assets. Файлы «Source code» не нужны.
+1. Открыть [Releases](https://github.com/vKarich2/streamdeck-dashboard/releases). Скачать `Dashboard-…-windows.zip` из раздела Assets. Файлы «Source code» не нужны.
 2. Распаковать архив целиком в постоянную папку, например `C:\Programs\Dashboard`. Запускать прямо из архива нельзя: рядом с `Dashboard.exe` должны лежать папки `wwwroot` и `extension`.
 3. Запустить `Dashboard.exe`. Программа не подписана, поэтому Windows может показать синее окно SmartScreen: «Подробнее» → «Выполнить в любом случае» (по-немецки «Weitere Informationen» → «Trotzdem ausführen»).
 4. Когда брандмауэр спросит про доступ к сети, разрешить **частные** сети («Private Netzwerke»).
