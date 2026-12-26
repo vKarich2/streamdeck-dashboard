@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using Dashboard.App;
 using Dashboard.Core;
 using Microsoft.AspNetCore.Connections;
@@ -6,15 +7,27 @@ using Microsoft.Extensions.DependencyInjection;
 
 internal static class Program
 {
+    /// <summary>Autostart passes it: the PC should not greet the user with a window at every sign-in.</summary>
+    public const string BackgroundFlag = "--background";
+    private const string ShowSignal = @"Local\Dashboard.App.Show";
+
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        var background = args.Contains(BackgroundFlag);
         using var mutex = new Mutex(initiallyOwned: true, @"Local\Dashboard.App", out var first);
         if (!first)
         {
-            ShowError("Dashboard уже запущен. Значок находится в трее.");
+            if (background) return;
+            if (EventWaitHandle.TryOpenExisting(ShowSignal, out var running))
+            {
+                AllowSetForegroundWindow(AnyProcess);
+                using (running) running.Set();
+            }
+            else ShowError("Dashboard уже запущен. Значок находится в трее.");
             return;
         }
+        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignal);
         ApplicationConfiguration.Initialize();
 
         try
@@ -39,7 +52,7 @@ internal static class Program
                 Task.Run(() => SystemWatcher.RunAsync(hub, stop.Token)),
                 Task.Run(() => weather.RunAsync(state => hub.SetState("weather", state), app.Logger, stop.Token)));
 
-            using (var tray = new Tray(settings, pairing, folder)) Application.Run(tray);
+            using (var desktop = new Desktop(settings, pairing, hub, folder, show, background)) Application.Run(desktop);
 
             stop.Cancel();
             Task.Run(async () =>
@@ -58,6 +71,12 @@ internal static class Program
             ShowError(e.Message);
         }
     }
+
+    private const int AnyProcess = -1;
+
+    /// <summary>Without it Windows would only flash the running program's window in the taskbar.</summary>
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
 
     private static void ShowError(string text) =>
         MessageBox.Show(text, "Dashboard", MessageBoxButtons.OK, MessageBoxIcon.Error);

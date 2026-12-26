@@ -41,7 +41,7 @@ jobs:
       - name: Publish
         run: dotnet publish server/Dashboard.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 
-      - name: Start the published app and ask it for a page
+      - name: Start the published app, ask it for a page and close its window
         shell: pwsh
         run: |
           $app = Start-Process publish/Dashboard.exe -PassThru
@@ -50,8 +50,31 @@ jobs:
             if ($page.StatusCode -ne 200) { throw "status $($page.StatusCode)" }
             if ($page.Content -notmatch 'id="app"') { throw "the panel files are missing" }
             if (-not (Test-Path publish/extension/manifest.json)) { throw "the Chrome extension is missing" }
-            Start-Sleep 3
+            $app.Refresh()
+            if (-not $app.MainWindowHandle) { throw "no window" }
+            # TEMP screenshot
+            Start-Sleep 2
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+            $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+            [Convert]::ToBase64String($ms.ToArray()) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "SHOT:$_" }
+
+            $second = Start-Process publish/Dashboard.exe -PassThru
+            if (-not $second.WaitForExit(10000)) { $second.Kill(); throw "a second copy keeps running" }
             if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
+
+            # Closing the window must stop the server too.
+            [void]$app.CloseMainWindow()
+            if (-not $app.WaitForExit(15000)) { throw "the app is still running after its window was closed" }
+            if (Get-NetTCPConnection -LocalPort 8787 -State Listen -ErrorAction SilentlyContinue) { throw "the port is still open" }
+
+            # The way autostart runs it: server without a window.
+            $app = Start-Process publish/Dashboard.exe --background -PassThru
+            [void](Invoke-WebRequest http://localhost:8787 -MaximumRetryCount 15 -RetryIntervalSec 1)
+            $app.Refresh()
+            if ($app.MainWindowHandle) { throw "autostart shows a window" }
           } finally { if (-not $app.HasExited) { $app.Kill() } }
 
       - uses: actions/upload-artifact@v4

@@ -5,14 +5,13 @@
 ## Коротко
 _Обновлено: 2026-12-26 20:10 UTC_
 
-- **Где мы:** собрана бета 0.2.0-beta.1, релиз на GitHub публикует Влад: сессиям Claude создавать релизы запрещено. Архив к опубликованному релизу прикладывает GitHub Actions ([server.yml](../.github/workflows/server.yml)). В ней всё из `main`, №22 (нагрузка ПК) и №25 (громкость, музыка). Установка: [INSTALL.md](INSTALL.md). На другом компьютере её ещё не ставили.
+- **Где мы:** Влад опубликовал бету [0.2.0-beta.1](https://github.com/vKarich2/streamdeck-dashboard/releases). Готовится 0.2.0-beta.2: окно с кодом, сервер завершается вместе с окном. Релизы публикует Влад (сессиям Claude это запрещено), архив прикладывает GitHub Actions ([server.yml](../.github/workflows/server.yml)). Установка: [INSTALL.md](INSTALL.md).
 - **Ждём от Влада:** замечания по первой версии ([#5](https://github.com/vKarich2/streamdeck-dashboard/issues/5)), отзыв о сайт-плане.
 - **Влад в дороге, с ноутбуком.** iPad и домашний ПК проверяем, когда он вернётся ([#6](https://github.com/vKarich2/streamdeck-dashboard/issues/6)).
 - **Очередь задач и приоритеты:** [GitHub Issues](https://github.com/vKarich2/streamdeck-dashboard/issues). Программы и кнопки ([#9](https://github.com/vKarich2/streamdeck-dashboard/issues/9)) Влад отложил: не спрашивать, пока сам не вернётся к теме.
 
 ### Что ещё не в `main`
 - Ветка `claude/design-sitemap`: сайт-план, pull request ещё не открыт. Возможен конфликт в `docs/CHANGELOG.md`: сохранить записи обеих сторон.
-- Код беты: ветка `claude/project-thread-l7enc8`, объединяет №22 и №25. После её слияния эти два pull request отдельно вливать не нужно.
 
 ## Программа на ПК
 _Обновлено: 2026-12-24 20:23 UTC · в `main` · pull request: [№3](https://github.com/vKarich2/streamdeck-dashboard/pull/3)_

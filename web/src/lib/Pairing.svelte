@@ -19,7 +19,7 @@
 
 <form class="box pairing" onsubmit={submit}>
   <h2>Подключи планшет</h2>
-  <p>На компьютере открой меню значка Dashboard рядом с часами и нажми «Подключить планшет». Введи код, который появится.</p>
+  <p>Введи код из окна Dashboard на компьютере. Если окна не видно, дважды щёлкни значок Dashboard рядом с часами.</p>
   <div class="pairing-row">
     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="Код из 6 цифр" placeholder="000000" bind:value={code} />
     <button class="key" type="submit" disabled={busy || !/^\d{6}$/.test(code)}>

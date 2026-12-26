@@ -56,6 +56,31 @@ public class PairingTests
     }
 
     [Fact]
+    public void State_tells_when_a_code_can_be_renewed_and_when_a_person_must_do_it()
+    {
+        using var folder = new TempFolder();
+        var clock = new Clock();
+        var pairing = new Pairing(folder.Path, clock);
+        Assert.Equal(CodeState.None, pairing.State);
+
+        var code = pairing.NewCode();
+        Assert.Equal(CodeState.Active, pairing.State);
+        pairing.Redeem(code);
+        Assert.Equal(CodeState.None, pairing.State);
+
+        code = pairing.NewCode();
+        for (var i = 0; i < 5; i++) pairing.Redeem(Wrong(code));
+        Assert.Equal(CodeState.Blocked, pairing.State);
+        clock.Now += Pairing.CodeLifetime;
+        Assert.Equal(CodeState.Blocked, pairing.State);
+
+        pairing.NewCode();
+        Assert.Equal(CodeState.Active, pairing.State);
+        clock.Now += Pairing.CodeLifetime;
+        Assert.Equal(CodeState.None, pairing.State);
+    }
+
+    [Fact]
     public void Damaged_device_file_is_reported()
     {
         using var folder = new TempFolder();
