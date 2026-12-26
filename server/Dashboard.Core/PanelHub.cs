@@ -44,6 +44,11 @@ public sealed class PanelHub
         pairing.Revoked += DropAll;
     }
 
+    public int PanelCount
+    {
+        get { lock (_gate) return _panels.Count; }
+    }
+
     /// <summary>Publishes a state topic to every panel if its value changed.</summary>
     public void SetState(string topic, object? value)
     {
